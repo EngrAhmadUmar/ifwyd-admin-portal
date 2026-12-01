@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteJob, fetchJobs, updateJobStatus } from "@/lib/api/career";
@@ -60,7 +62,7 @@ export default function CareerPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export default function CareerPage() {
     const { type, id } = pendingAction;
     setActionError(null);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteJob(id);
@@ -131,11 +133,7 @@ export default function CareerPage() {
             <Plus className="h-4 w-4" strokeWidth={2.5} />
             New Job Posting
           </Link>
-          {source === "mock" && loadError && (
-            <span className="max-w-[220px] text-right text-[10px] font-light text-neutral-500">
-              API error: {loadError}
-            </span>
-          )}
+          <ApiStatusNote source={source} error={loadError} className="max-w-[220px] text-right text-[10px] font-light text-neutral-500" />
         </div>
       </div>
 
@@ -154,7 +152,7 @@ export default function CareerPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading job postings...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No job postings yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load job postings." : "No job postings yet."}</p>
           ) : (
             items.map((job) => (
               <div key={job.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>

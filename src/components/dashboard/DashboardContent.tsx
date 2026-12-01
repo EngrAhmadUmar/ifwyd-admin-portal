@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { fetchDashboard, type DashboardView } from "@/lib/api/dashboard";
 import { deleteNews } from "@/lib/api/news";
@@ -79,7 +81,7 @@ function ContentRow({ item, onDelete }: { item: ContentItem; onDelete: () => voi
 
 export function DashboardPageClient() {
   const [data, setData] = useState<DashboardView | null>(null);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [search, setSearch] = useState("");
   const [pendingDelete, setPendingDelete] = useState<ContentItem | null>(null);
@@ -109,7 +111,7 @@ export function DashboardPageClient() {
     if (!pendingDelete || !data) return;
     setActionError(null);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (pendingDelete.type === "News") {
           await deleteNews(pendingDelete.sourceId);
@@ -158,11 +160,7 @@ export function DashboardPageClient() {
             <PlusIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
             New Post
           </Link>
-          {source === "mock" && loadError && (
-            <span className="max-w-[220px] text-right text-[10px] font-light text-neutral-500">
-              API error: {loadError}
-            </span>
-          )}
+          <ApiStatusNote source={source} error={loadError} className="max-w-[220px] text-right text-[10px] font-light text-neutral-500" />
         </div>
       </div>
 

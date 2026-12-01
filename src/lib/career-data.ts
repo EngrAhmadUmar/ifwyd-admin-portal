@@ -9,6 +9,8 @@ export type JobPosting = {
   type: JobType;
   status: JobStatus;
   postedDate: string;
+  /** Optional: older backends omit it from responses (JobForm then leaves it untouched on save). */
+  description?: string;
 };
 
 export const CAREER_PER_PAGE = 10;
@@ -37,6 +39,7 @@ export function createMockJob(input: {
     type: input.type,
     status: input.status,
     postedDate: formatToday(),
+    description: input.description,
   };
   mockJobs.unshift(job);
   return job;

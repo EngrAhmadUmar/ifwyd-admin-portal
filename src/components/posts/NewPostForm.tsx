@@ -1,6 +1,7 @@
 "use client";
 
 import { ContentEditor } from "@/components/content/ContentEditor";
+import { errorMessage } from "@/lib/api/fallback";
 import { createNews, getNews, updateNews } from "@/lib/api/news";
 import { createProject, getProject, updateProject } from "@/lib/api/projects";
 import type { ContentType } from "@/lib/dashboard-data";
@@ -42,6 +43,7 @@ export function NewPostForm({ mode = "create", editId }: NewPostFormProps) {
   const [originalExcerpt, setOriginalExcerpt] = useState("");
   const [loadingExisting, setLoadingExisting] = useState(mode === "edit");
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState<SaveState>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -55,11 +57,16 @@ export function NewPostForm({ mode = "create", editId }: NewPostFormProps) {
 
     const load =
       initialType === "News"
-        ? getNews(editId).then((result) => result.post)
-        : getProject(editId).then((result) => result.project);
+        ? getNews(editId).then((result) => ({ item: result.post, source: result.source, error: result.error }))
+        : getProject(editId).then((result) => ({ item: result.project, source: result.source, error: result.error }));
 
-    load.then((item) => {
+    load.then(({ item, source, error }) => {
       if (!active) return;
+      if (source === "error") {
+        setLoadError(error ?? "Request failed");
+        setLoadingExisting(false);
+        return;
+      }
       if (!item) {
         setNotFound(true);
         setLoadingExisting(false);
@@ -116,44 +123,46 @@ export function NewPostForm({ mode = "create", editId }: NewPostFormProps) {
       .map((tag) => tag.trim())
       .filter(Boolean);
     const excerpt = body.trim() ? deriveExcerpt(body) : originalExcerpt;
+    const newsInput = { title, excerpt, category, tags, thumbnailUrl: coverImageUrl, body, status };
+    const projectInput = {
+      title,
+      summary: excerpt,
+      focusArea: category as ProjectFocusArea,
+      tags,
+      thumbnailUrl: coverImageUrl,
+      body,
+      status,
+    };
 
-    if (mode === "edit" && editId) {
+    // Save calls throw when the backend rejects or can't be reached (outside the
+    // dev-only mock fallback) — stay on the form so the admin's work isn't lost.
+    try {
       if (postType === "News") {
-        await updateNews(editId, { title, excerpt, category, tags, thumbnailUrl: coverImageUrl, body, status });
+        if (mode === "edit" && editId) await updateNews(editId, newsInput);
+        else await createNews(newsInput);
         router.push("/news");
       } else {
-        await updateProject(editId, {
-          title,
-          summary: excerpt,
-          focusArea: category as ProjectFocusArea,
-          tags,
-          thumbnailUrl: coverImageUrl,
-          body,
-          status,
-        });
+        if (mode === "edit" && editId) await updateProject(editId, projectInput);
+        else await createProject(projectInput);
         router.push("/projects");
       }
-      return;
-    }
-
-    if (postType === "News") {
-      await createNews({ title, excerpt, category, tags, thumbnailUrl: coverImageUrl, body, status });
-      router.push("/news");
-    } else {
-      await createProject({
-        title,
-        summary: excerpt,
-        focusArea: category as ProjectFocusArea,
-        tags,
-        thumbnailUrl: coverImageUrl,
-        body,
-        status,
-      });
-      router.push("/projects");
+    } catch (error) {
+      setFormError(`Couldn't save: ${errorMessage(error, "Save failed")}`);
+      setSaving(null);
     }
   }
 
   const excerptPreview = body.trim() ? deriveExcerpt(body) : originalExcerpt;
+
+  if (mode === "edit" && loadError) {
+    return (
+      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+        <p role="alert" className="text-[15px] text-red-600">
+          Couldn&apos;t load this {initialType === "News" ? "post" : "project"}: {loadError}
+        </p>
+      </div>
+    );
+  }
 
   if (mode === "edit" && notFound) {
     return (

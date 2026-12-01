@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteMedia, fetchMedia } from "@/lib/api/media";
 import { MEDIA_PER_PAGE, type MediaItem } from "@/lib/media-data";
@@ -9,7 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 export default function MediaLibraryPage() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingDelete, setPendingDelete] = useState<MediaItem | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function MediaLibraryPage() {
     if (!pendingDelete) return;
     setActionError(null);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         await deleteMedia(pendingDelete.id);
       } catch (error) {
@@ -50,9 +52,7 @@ export default function MediaLibraryPage() {
       <div>
         <h1 className="text-[22px] font-[600] text-black">Media library</h1>
         <p className="mt-1 text-[15px] font-[400] text-black">Images used across projects and news posts.</p>
-        {source === "mock" && loadError && (
-          <p className="mt-1 text-[10px] font-light text-neutral-400">API error: {loadError}</p>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="block mt-1 text-[10px] font-light text-neutral-400" />
       </div>
 
       {actionError && <p className="mt-2 shrink-0 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -63,7 +63,7 @@ export default function MediaLibraryPage() {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-center text-neutral-400">
             <ImageOff className="h-8 w-8" strokeWidth={1.5} />
-            <p className="text-[13px]">No images yet.</p>
+            <p className="text-[13px]">{source === "error" ? "Couldn't load images." : "No images yet."}</p>
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,256px)] gap-5">

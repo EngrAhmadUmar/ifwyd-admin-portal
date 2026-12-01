@@ -43,5 +43,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|_next/static|_next/image|favicon.ico|Asset).*)"],
+  // Skip /api — those are rewritten to the backend (next.config.ts).
+  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico|Asset).*)"],
 };

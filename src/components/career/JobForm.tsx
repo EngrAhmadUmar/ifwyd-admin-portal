@@ -2,6 +2,7 @@
 
 import { SettingsField, SettingsSelect, SettingsTextArea } from "@/components/settings/SettingsField";
 import { createJob, getJob, updateJob } from "@/lib/api/career";
+import { errorMessage } from "@/lib/api/fallback";
 import { JOB_STATUSES, JOB_TYPES, type JobStatus, type JobType } from "@/lib/career-data";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,11 +17,14 @@ export function JobForm({ mode, editId }: JobFormProps) {
   const [title, setTitle] = useState("");
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
+  // null = the existing description wasn't returned by the API, so it's left
+  // out of the update instead of being overwritten with an empty string.
+  const [description, setDescription] = useState<string | null>(mode === "create" ? "" : null);
   const [type, setType] = useState<JobType>("Full-time");
   const [status, setStatus] = useState<JobStatus>("Open");
   const [loading, setLoading] = useState(mode === "edit");
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -29,6 +33,11 @@ export function JobForm({ mode, editId }: JobFormProps) {
     let active = true;
     getJob(editId).then((result) => {
       if (!active) return;
+      if (result.source === "error") {
+        setLoadError(result.error ?? "Request failed");
+        setLoading(false);
+        return;
+      }
       if (!result.job) {
         setNotFound(true);
         setLoading(false);
@@ -37,6 +46,7 @@ export function JobForm({ mode, editId }: JobFormProps) {
       setTitle(result.job.title);
       setDepartment(result.job.department);
       setLocation(result.job.location);
+      setDescription(result.job.description ?? null);
       setType(result.job.type);
       setStatus(result.job.status);
       setLoading(false);
@@ -54,14 +64,29 @@ export function JobForm({ mode, editId }: JobFormProps) {
     setFormError(null);
     setSaving(true);
 
-    const input = { title, department, location, description, type, status };
+    const fields = { title, department, location, type, status };
 
-    if (mode === "edit" && editId) {
-      await updateJob(editId, input);
-    } else {
-      await createJob(input);
+    try {
+      if (mode === "edit" && editId) {
+        await updateJob(editId, description === null ? fields : { ...fields, description });
+      } else {
+        await createJob({ ...fields, description: description ?? "" });
+      }
+      router.push("/career");
+    } catch (error) {
+      setFormError(`Couldn't save: ${errorMessage(error, "Save failed")}`);
+      setSaving(false);
     }
-    router.push("/career");
+  }
+
+  if (loadError) {
+    return (
+      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+        <p role="alert" className="text-[15px] text-red-600">
+          Couldn&apos;t load this job posting: {loadError}
+        </p>
+      </div>
+    );
   }
 
   if (notFound) {
@@ -104,7 +129,15 @@ export function JobForm({ mode, editId }: JobFormProps) {
                 options={JOB_STATUSES}
               />
             </div>
-            <SettingsTextArea label="Description" value={description} onChange={setDescription} rows={6} />
+            <SettingsTextArea
+              label="Description"
+              value={description ?? ""}
+              onChange={setDescription}
+              rows={6}
+              placeholder={
+                description === null ? "The current description is kept unless you type a new one here." : undefined
+              }
+            />
           </div>
         )}
       </div>

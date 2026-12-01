@@ -26,9 +26,12 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/media` | Media library | Yes |
 | `/classrooms` | Classrooms | Yes |
 | `/career` | Career postings | Yes |
+| `/team` | Team members on the website's About page (Founders / Staff / Board) | Yes |
+| `/partners` | Partner logos on the homepage + About page | Yes |
 | `/volunteer` | Volunteer applications | Yes |
 | `/register` | Registrations | Yes |
 | `/contact` | Contact messages | Yes |
+| `/newsletter` | Newsletter subscribers from the website, with CSV export | Yes |
 | `/donate` | Donate page settings | Yes |
 | `/settings` | Organization settings | Yes |
 | `/news` | Full News list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |

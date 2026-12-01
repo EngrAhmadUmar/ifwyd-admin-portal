@@ -9,35 +9,12 @@ import {
   type JobType,
 } from "@/lib/career-data";
 import { apiClient } from "./client";
+import { canUseMock, errorMessage, fetchList, type DataSource, type ListResult } from "./fallback";
 
-export type JobsListResult = {
-  items: JobPosting[];
-  total: number;
-  page: number;
-  limit: number;
-  source: "api" | "mock";
-  error?: string;
-};
+export type JobsListResult = ListResult<JobPosting>;
 
-export async function fetchJobs(page = 1, limit = CAREER_PER_PAGE): Promise<JobsListResult> {
-  try {
-    const data = await apiClient<{ items: JobPosting[]; total: number; page: number; limit: number }>(
-      `/api/admin/career?page=${page}&limit=${limit}`,
-    );
-    return { ...data, source: "api" };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Career API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[career] Using demo data:", message);
-    const start = (page - 1) * limit;
-    return {
-      items: mockJobs.slice(start, start + limit),
-      total: mockJobs.length,
-      page,
-      limit,
-      source: "mock",
-      error: message,
-    };
-  }
+export function fetchJobs(page = 1, limit = CAREER_PER_PAGE): Promise<JobsListResult> {
+  return fetchList("career", "/api/admin/career", page, limit, mockJobs);
 }
 
 export async function updateJobStatus(id: string, status: JobStatus): Promise<void> {
@@ -60,8 +37,9 @@ export type JobInput = {
   status: JobStatus;
 };
 
-export type JobResult = { job: JobPosting | null; source: "api" | "mock"; error?: string };
+export type JobResult = { job: JobPosting | null; source: DataSource; error?: string };
 
+/** Throws on failure unless the dev-only mock fallback applies (see `canUseMock`). */
 export async function createJob(input: JobInput): Promise<JobResult> {
   try {
     const job = await apiClient<JobPosting>("/api/admin/career", {
@@ -70,8 +48,9 @@ export async function createJob(input: JobInput): Promise<JobResult> {
     });
     return { job, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Career API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[career] Saving locally:", message);
+    if (!canUseMock(error)) throw error;
+    const message = errorMessage(error, "Career API request failed");
+    console.warn("[career] Saving locally:", message);
     return { job: createMockJob(input), source: "mock", error: message };
   }
 }
@@ -81,12 +60,14 @@ export async function getJob(id: string): Promise<JobResult> {
     const job = await apiClient<JobPosting>(`/api/admin/career/${id}`);
     return { job, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Career API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[career] Using demo data:", message);
+    const message = errorMessage(error, "Career API request failed");
+    if (!canUseMock(error)) return { job: null, source: "error", error: message };
+    console.warn("[career] Using demo data:", message);
     return { job: getMockJob(id), source: "mock", error: message };
   }
 }
 
+/** Throws on failure unless the dev-only mock fallback applies (see `canUseMock`). */
 export async function updateJob(id: string, input: Partial<JobInput>): Promise<JobResult> {
   try {
     const job = await apiClient<JobPosting>(`/api/admin/career/${id}`, {
@@ -95,8 +76,9 @@ export async function updateJob(id: string, input: Partial<JobInput>): Promise<J
     });
     return { job, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Career API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[career] Saving locally:", message);
+    if (!canUseMock(error)) throw error;
+    const message = errorMessage(error, "Career API request failed");
+    console.warn("[career] Saving locally:", message);
     return { job: updateMockJob(id, input), source: "mock", error: message };
   }
 }

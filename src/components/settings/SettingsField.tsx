@@ -4,7 +4,7 @@ type SettingsFieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "email" | "tel" | "number";
+  type?: "text" | "email" | "tel" | "number" | "url";
   placeholder?: string;
 };
 
@@ -54,15 +54,17 @@ type SettingsTextAreaProps = {
   value: string;
   onChange: (value: string) => void;
   rows?: number;
+  placeholder?: string;
 };
 
-export function SettingsTextArea({ label, value, onChange, rows = 3 }: SettingsTextAreaProps) {
+export function SettingsTextArea({ label, value, onChange, rows = 3, placeholder }: SettingsTextAreaProps) {
   return (
     <label className="block">
       <span className="mb-2 block text-[13px] font-medium text-neutral-900">{label}</span>
       <textarea
         value={value}
         rows={rows}
+        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         className="w-full resize-none rounded-[10px] bg-[#F5F5F5] px-4 py-3 text-[14px] font-normal text-neutral-900 outline-none focus:ring-2 focus:ring-ifwyd-brand/20"
       />

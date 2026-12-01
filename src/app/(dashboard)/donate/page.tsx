@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { SettingsField, SettingsTextArea } from "@/components/settings/SettingsField";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggle";
 import { fetchDonateSettings, saveDonateSettings } from "@/lib/api/donate";
@@ -11,7 +13,7 @@ export default function DonatePage() {
   const [amountsInput, setAmountsInput] = useState(getDefaultDonateSettings().suggestedAmounts.join(", "));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -46,7 +48,7 @@ export default function DonatePage() {
       .filter(Boolean);
     const next = { ...settings, suggestedAmounts };
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         const result = await saveDonateSettings(next);
         setSettings(result.settings);
@@ -72,11 +74,7 @@ export default function DonatePage() {
             Manage the bank details and donation options shown on the Donate page.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -125,7 +123,8 @@ export default function DonatePage() {
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saving}
+                // After a failed load the form holds placeholder defaults — never save those over the real values.
+                disabled={saving || source === "error"}
                 className="h-[52px] rounded-full bg-black px-8 text-[15px] font-medium text-white transition-colors hover:bg-neutral-900 disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Save Changes"}

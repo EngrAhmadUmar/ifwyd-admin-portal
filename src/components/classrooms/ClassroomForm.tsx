@@ -2,6 +2,7 @@
 
 import { SettingsField, SettingsSelect } from "@/components/settings/SettingsField";
 import { createClassroom, getClassroom, updateClassroom } from "@/lib/api/classrooms";
+import { errorMessage } from "@/lib/api/fallback";
 import { CLASSROOM_STATUSES, type ClassroomStatus } from "@/lib/classrooms-data";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -21,6 +22,7 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
   const [status, setStatus] = useState<ClassroomStatus>("Draft");
   const [loading, setLoading] = useState(mode === "edit");
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -29,6 +31,11 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
     let active = true;
     getClassroom(editId).then((result) => {
       if (!active) return;
+      if (result.source === "error") {
+        setLoadError(result.error ?? "Request failed");
+        setLoading(false);
+        return;
+      }
       if (!result.classroom) {
         setNotFound(true);
         setLoading(false);
@@ -64,12 +71,27 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
       status,
     };
 
-    if (mode === "edit" && editId) {
-      await updateClassroom(editId, input);
-    } else {
-      await createClassroom(input);
+    try {
+      if (mode === "edit" && editId) {
+        await updateClassroom(editId, input);
+      } else {
+        await createClassroom(input);
+      }
+      router.push("/classrooms");
+    } catch (error) {
+      setFormError(`Couldn't save: ${errorMessage(error, "Save failed")}`);
+      setSaving(false);
     }
-    router.push("/classrooms");
+  }
+
+  if (loadError) {
+    return (
+      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+        <p role="alert" className="text-[15px] text-red-600">
+          Couldn&apos;t load this classroom: {loadError}
+        </p>
+      </div>
+    );
   }
 
   if (notFound) {

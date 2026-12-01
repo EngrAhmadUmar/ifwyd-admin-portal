@@ -1,34 +1,11 @@
 import { createMockMediaItem, mockMedia, MEDIA_PER_PAGE, type MediaItem } from "@/lib/media-data";
 import { apiClient } from "./client";
+import { canUseMock, errorMessage, fetchList, type ListResult } from "./fallback";
 
-export type MediaListResult = {
-  items: MediaItem[];
-  total: number;
-  page: number;
-  limit: number;
-  source: "api" | "mock";
-  error?: string;
-};
+export type MediaListResult = ListResult<MediaItem>;
 
-export async function fetchMedia(page = 1, limit = MEDIA_PER_PAGE): Promise<MediaListResult> {
-  try {
-    const data = await apiClient<{ items: MediaItem[]; total: number; page: number; limit: number }>(
-      `/api/admin/media?page=${page}&limit=${limit}`,
-    );
-    return { ...data, source: "api" };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Media API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[media] Using demo data:", message);
-    const start = (page - 1) * limit;
-    return {
-      items: mockMedia.slice(start, start + limit),
-      total: mockMedia.length,
-      page,
-      limit,
-      source: "mock",
-      error: message,
-    };
-  }
+export function fetchMedia(page = 1, limit = MEDIA_PER_PAGE): Promise<MediaListResult> {
+  return fetchList("media", "/api/admin/media", page, limit, mockMedia);
 }
 
 export async function deleteMedia(id: string): Promise<void> {
@@ -38,6 +15,7 @@ export async function deleteMedia(id: string): Promise<void> {
 export type UploadMediaInput = { filename: string; dataUrl: string; sizeLabel: string };
 export type UploadMediaResult = { item: MediaItem; source: "api" | "mock"; error?: string };
 
+/** Throws on failure unless the dev-only mock fallback applies (see `canUseMock`). */
 export async function uploadMedia(input: UploadMediaInput): Promise<UploadMediaResult> {
   try {
     const item = await apiClient<MediaItem>("/api/admin/media", {
@@ -46,8 +24,9 @@ export async function uploadMedia(input: UploadMediaInput): Promise<UploadMediaR
     });
     return { item, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Media API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[media] Saving locally:", message);
+    if (!canUseMock(error)) throw error;
+    const message = errorMessage(error, "Media API request failed");
+    console.warn("[media] Saving locally:", message);
     return {
       item: createMockMediaItem({ filename: input.filename, url: input.dataUrl, sizeLabel: input.sizeLabel }),
       source: "mock",

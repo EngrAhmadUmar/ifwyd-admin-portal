@@ -8,35 +8,12 @@ import {
   type ClassroomStatus,
 } from "@/lib/classrooms-data";
 import { apiClient } from "./client";
+import { canUseMock, errorMessage, fetchList, type DataSource, type ListResult } from "./fallback";
 
-export type ClassroomsListResult = {
-  items: Classroom[];
-  total: number;
-  page: number;
-  limit: number;
-  source: "api" | "mock";
-  error?: string;
-};
+export type ClassroomsListResult = ListResult<Classroom>;
 
-export async function fetchClassrooms(page = 1, limit = CLASSROOMS_PER_PAGE): Promise<ClassroomsListResult> {
-  try {
-    const data = await apiClient<{ items: Classroom[]; total: number; page: number; limit: number }>(
-      `/api/admin/classrooms?page=${page}&limit=${limit}`,
-    );
-    return { ...data, source: "api" };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Classrooms API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[classrooms] Using demo data:", message);
-    const start = (page - 1) * limit;
-    return {
-      items: mockClassrooms.slice(start, start + limit),
-      total: mockClassrooms.length,
-      page,
-      limit,
-      source: "mock",
-      error: message,
-    };
-  }
+export function fetchClassrooms(page = 1, limit = CLASSROOMS_PER_PAGE): Promise<ClassroomsListResult> {
+  return fetchList("classrooms", "/api/admin/classrooms", page, limit, mockClassrooms);
 }
 
 export async function updateClassroomStatus(id: string, status: ClassroomStatus): Promise<void> {
@@ -59,8 +36,9 @@ export type ClassroomInput = {
   status: ClassroomStatus;
 };
 
-export type ClassroomResult = { classroom: Classroom | null; source: "api" | "mock"; error?: string };
+export type ClassroomResult = { classroom: Classroom | null; source: DataSource; error?: string };
 
+/** Throws on failure unless the dev-only mock fallback applies (see `canUseMock`). */
 export async function createClassroom(input: ClassroomInput): Promise<ClassroomResult> {
   try {
     const classroom = await apiClient<Classroom>("/api/admin/classrooms", {
@@ -69,8 +47,9 @@ export async function createClassroom(input: ClassroomInput): Promise<ClassroomR
     });
     return { classroom, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Classrooms API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[classrooms] Saving locally:", message);
+    if (!canUseMock(error)) throw error;
+    const message = errorMessage(error, "Classrooms API request failed");
+    console.warn("[classrooms] Saving locally:", message);
     return { classroom: createMockClassroom(input), source: "mock", error: message };
   }
 }
@@ -80,12 +59,14 @@ export async function getClassroom(id: string): Promise<ClassroomResult> {
     const classroom = await apiClient<Classroom>(`/api/admin/classrooms/${id}`);
     return { classroom, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Classrooms API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[classrooms] Using demo data:", message);
+    const message = errorMessage(error, "Classrooms API request failed");
+    if (!canUseMock(error)) return { classroom: null, source: "error", error: message };
+    console.warn("[classrooms] Using demo data:", message);
     return { classroom: getMockClassroom(id), source: "mock", error: message };
   }
 }
 
+/** Throws on failure unless the dev-only mock fallback applies (see `canUseMock`). */
 export async function updateClassroom(id: string, input: Partial<ClassroomInput>): Promise<ClassroomResult> {
   try {
     const classroom = await apiClient<Classroom>(`/api/admin/classrooms/${id}`, {
@@ -94,8 +75,9 @@ export async function updateClassroom(id: string, input: Partial<ClassroomInput>
     });
     return { classroom, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Classrooms API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[classrooms] Saving locally:", message);
+    if (!canUseMock(error)) throw error;
+    const message = errorMessage(error, "Classrooms API request failed");
+    console.warn("[classrooms] Saving locally:", message);
     return { classroom: updateMockClassroom(id, input), source: "mock", error: message };
   }
 }

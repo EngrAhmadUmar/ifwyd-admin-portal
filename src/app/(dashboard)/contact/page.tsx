@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteContactMessage, fetchContactMessages, updateContactStatus } from "@/lib/api/contact";
@@ -57,7 +59,7 @@ export default function ContactPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -84,7 +86,7 @@ export default function ContactPage() {
     setActionError(null);
     const nextStatus: MessageStatus = type === "read" ? "Read" : "Replied";
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteContactMessage(id);
@@ -120,11 +122,7 @@ export default function ContactPage() {
             Messages submitted through the website&apos;s contact form.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -142,7 +140,7 @@ export default function ContactPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading messages...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No messages yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load messages." : "No messages yet."}</p>
           ) : (
             items.map((msg) => (
               <div key={msg.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>

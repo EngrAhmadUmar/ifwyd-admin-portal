@@ -1,12 +1,21 @@
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from "@/lib/auth";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+/**
+ * In the browser, call same-origin `/api/*` and let Next.js rewrite to the
+ * backend (see next.config.ts). That avoids CORS and Chrome blocking
+ * LAN pages (192.168.x) from fetching 127.0.0.1.
+ * On the server, call the absolute backend URL directly.
+ */
+function getApiBase(): string {
+  if (typeof window !== "undefined") return "";
+  return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+}
 
 async function refreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();
   if (!refresh) return null;
   try {
-    const res = await fetch(`${API_URL}/api/auth/refresh`, {
+    const res = await fetch(`${getApiBase()}/api/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refresh }),
@@ -25,6 +34,22 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 /**
+ * A non-2xx response. `fromBackend` is true when the body was JSON, i.e. the
+ * IFWYD API itself answered (validation error, 404, ...) — as opposed to the
+ * Next.js proxy failing because the backend isn't running.
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly fromBackend: boolean,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/**
  * Thin fetch wrapper: attaches the bearer token, retries once after a
  * refresh on 401, and unwraps the `{ success, data }` envelope used by the
  * backend. Domain modules in `lib/api/*` call this and fall back to mock
@@ -34,11 +59,13 @@ export async function apiClient<T>(path: string, options: RequestInit = {}): Pro
   let token = getAccessToken();
 
   const makeRequest = async (t: string | null) => {
-    if (!API_URL) {
+    const base = getApiBase();
+    if (typeof window === "undefined" && !base) {
       throw new Error("NEXT_PUBLIC_API_URL is not set. Add it to .env.local once the backend exists.");
     }
+    const target = `${base}${path}`;
     try {
-      return await fetch(`${API_URL}${path}`, {
+      return await fetch(target, {
         ...options,
         headers: {
           "Content-Type": "application/json",
@@ -47,7 +74,8 @@ export async function apiClient<T>(path: string, options: RequestInit = {}): Pro
         },
       });
     } catch {
-      throw new Error(`Cannot reach API at ${API_URL}. Is the backend running?`);
+      const hint = base || "the Next.js /api proxy";
+      throw new Error(`Cannot reach API at ${hint}. Is the backend running?`);
     }
   };
 
@@ -79,7 +107,7 @@ export async function apiClient<T>(path: string, options: RequestInit = {}): Pro
         ? json.message
         : null) ??
       `API error: ${res.status}`;
-    throw new Error(message);
+    throw new ApiError(message, res.status, json !== null);
   }
 
   if (json && typeof json === "object" && "success" in json && json.success && "data" in json) {

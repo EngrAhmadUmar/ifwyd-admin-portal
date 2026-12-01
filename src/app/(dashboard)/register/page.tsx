@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteRegistration, fetchRegistrations, updateRegistrationStatus } from "@/lib/api/register";
@@ -58,7 +60,7 @@ export default function RegisterPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export default function RegisterPage() {
     setActionError(null);
     const nextStatus: SubmissionStatus = type === "contacted" ? "Contacted" : "Archived";
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteRegistration(id);
@@ -121,11 +123,7 @@ export default function RegisterPage() {
             Review sign-ups submitted through the Register page.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -143,7 +141,7 @@ export default function RegisterPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading registrations...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No registrations yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load registrations." : "No registrations yet."}</p>
           ) : (
             items.map((reg) => (
               <div key={reg.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>

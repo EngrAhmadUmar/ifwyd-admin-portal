@@ -2,6 +2,7 @@ import { mockVolunteerApplications } from "@/lib/volunteer-data";
 import { mockRegistrations } from "@/lib/register-data";
 import { mockContactMessages } from "@/lib/contact-data";
 import { apiClient } from "./client";
+import { canUseMock, type DataSource } from "./fallback";
 
 export type NavBadges = {
   volunteer: number;
@@ -11,7 +12,7 @@ export type NavBadges = {
 
 export type NavBadgesResult = {
   badges: NavBadges;
-  source: "api" | "mock";
+  source: DataSource;
 };
 
 const HREF_TO_KEY: Record<string, keyof NavBadges> = {
@@ -40,7 +41,8 @@ export async function fetchNavBadges(): Promise<NavBadgesResult> {
   try {
     const badges = await apiClient<NavBadges>("/api/admin/nav-badges");
     return { badges, source: "api" };
-  } catch {
+  } catch (error) {
+    if (!canUseMock(error)) return { badges: { volunteer: 0, register: 0, contact: 0 }, source: "error" };
     return { badges: mockBadges(), source: "mock" };
   }
 }

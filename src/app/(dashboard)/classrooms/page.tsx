@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteClassroom, fetchClassrooms, updateClassroomStatus } from "@/lib/api/classrooms";
@@ -61,7 +63,7 @@ export default function ClassroomsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export default function ClassroomsPage() {
     setActionError(null);
     const nextStatus: ClassroomStatus = type === "activate" ? "Active" : "Closed";
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteClassroom(id);
@@ -132,11 +134,7 @@ export default function ClassroomsPage() {
             <Plus className="h-4 w-4" strokeWidth={2.5} />
             New Classroom
           </Link>
-          {source === "mock" && loadError && (
-            <span className="max-w-[220px] text-right text-[10px] font-light text-neutral-500">
-              API error: {loadError}
-            </span>
-          )}
+          <ApiStatusNote source={source} error={loadError} className="max-w-[220px] text-right text-[10px] font-light text-neutral-500" />
         </div>
       </div>
 
@@ -155,7 +153,7 @@ export default function ClassroomsPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading classrooms...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No classrooms yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load classrooms." : "No classrooms yet."}</p>
           ) : (
             items.map((classroom) => (
               <div key={classroom.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>

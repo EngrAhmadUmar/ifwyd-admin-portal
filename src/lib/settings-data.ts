@@ -30,10 +30,11 @@ export function getDefaultSettings(): SettingsState {
       address: "Bauchi, Nigeria",
     },
     social: {
-      facebook: "https://facebook.com/ifwyd",
-      instagram: "https://instagram.com/ifwyd",
-      twitter: "https://twitter.com/ifwyd",
-      linkedin: "https://linkedin.com/company/ifwyd",
+      // Empty until real profile URLs are entered — the website footer hides empty ones.
+      facebook: "",
+      instagram: "",
+      twitter: "",
+      linkedin: "",
     },
     application: {
       acceptVolunteerApplications: true,

@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { SettingsField } from "@/components/settings/SettingsField";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggle";
 import { fetchSettings, resetSettings, saveSettings } from "@/lib/api/settings";
@@ -28,7 +30,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -69,7 +71,7 @@ export default function SettingsPage() {
     setSaveSuccess(false);
     setResetting(true);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         const result = await resetSettings();
         setSettings(result.settings);
@@ -88,7 +90,7 @@ export default function SettingsPage() {
     setSaveSuccess(false);
     setSaving(true);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         const result = await saveSettings(settings);
         setSettings(result.settings);
@@ -112,11 +114,7 @@ export default function SettingsPage() {
             Manage organization details, social links, and site-wide behavior.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -138,11 +136,15 @@ export default function SettingsPage() {
             </SettingsSection>
 
             <SettingsSection title="Social links">
+              <p className="-mt-2 mb-4 text-[12px] text-neutral-500">
+                Shown as icons in the website footer. Use the full profile address (starting with https://); leave a
+                field empty to hide that icon.
+              </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-5">
-                <SettingsField label="Facebook" value={settings.social.facebook} onChange={(v) => updateSocial("facebook", v)} />
-                <SettingsField label="Instagram" value={settings.social.instagram} onChange={(v) => updateSocial("instagram", v)} />
-                <SettingsField label="Twitter / X" value={settings.social.twitter} onChange={(v) => updateSocial("twitter", v)} />
-                <SettingsField label="LinkedIn" value={settings.social.linkedin} onChange={(v) => updateSocial("linkedin", v)} />
+                <SettingsField label="Facebook" type="url" placeholder="https://facebook.com/your-page" value={settings.social.facebook} onChange={(v) => updateSocial("facebook", v)} />
+                <SettingsField label="Instagram" type="url" placeholder="https://instagram.com/your-account" value={settings.social.instagram} onChange={(v) => updateSocial("instagram", v)} />
+                <SettingsField label="Twitter / X" type="url" placeholder="https://x.com/your-account" value={settings.social.twitter} onChange={(v) => updateSocial("twitter", v)} />
+                <SettingsField label="LinkedIn" type="url" placeholder="https://linkedin.com/company/your-page" value={settings.social.linkedin} onChange={(v) => updateSocial("linkedin", v)} />
               </div>
             </SettingsSection>
 
@@ -175,7 +177,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleReset}
-                disabled={resetting || saving}
+                disabled={resetting || saving || source === "error"}
                 className="h-[52px] rounded-full bg-[#F0F0F0] px-8 text-[15px] font-medium text-neutral-900 transition-colors hover:bg-[#E8E8E8] disabled:opacity-60"
               >
                 {resetting ? "Resetting..." : "Reset to Default"}
@@ -183,7 +185,8 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saving || resetting}
+                // After a failed load the form holds placeholder defaults — never save those over the real values.
+                disabled={saving || resetting || source === "error"}
                 className="h-[52px] rounded-full bg-black px-8 text-[15px] font-medium text-white transition-colors hover:bg-neutral-900 disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Save Changes"}
