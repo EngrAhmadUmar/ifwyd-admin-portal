@@ -115,7 +115,11 @@ export default function ContentPage() {
             </div>
           ) : (
             <>
-              <p className="mb-3 shrink-0 text-[13px] text-neutral-500">{selected.description}</p>
+              <p className="mb-1 shrink-0 text-[13px] text-neutral-500">{selected.description}</p>
+              <p className="mb-3 shrink-0 text-[12px] text-neutral-400">
+                The website shows this as plain paragraphs in its own style — bold, italics and links aren&apos;t
+                shown. Leave it empty to use the website&apos;s original text. Changes appear within about a minute.
+              </p>
               <ContentEditor content={selected.body} onChange={updateBody} disabled={saving} />
             </>
           )}

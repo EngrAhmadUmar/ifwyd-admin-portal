@@ -36,7 +36,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/settings` | Organization settings | Yes |
 | `/news` | Full News list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |
 | `/projects` | Full Projects list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |
-| `/content` | Site content (Home/About copy) | No — not currently linked |
+| `/content` | Site content: homepage hero intro, About page "Who we are", mission and vision statements | Yes |
 | `/login` | Login | — |
 
 ## Project structure

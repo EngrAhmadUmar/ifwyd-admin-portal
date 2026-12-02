@@ -126,6 +126,10 @@ export default function SettingsPage() {
         ) : (
           <div className="px-6 py-6">
             <SettingsSection title="Organization details">
+              <p className="-mt-2 mb-4 text-[12px] text-neutral-500">
+                The tagline, email, phone and address appear in the website footer and on the Contact page; the email
+                also receives donation pledges. Leave a field empty to hide it.
+              </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-5">
                 <SettingsField label="Organization Name" value={settings.brand.orgName} onChange={(v) => updateBrand("orgName", v)} />
                 <SettingsField label="Tagline" value={settings.brand.tagline} onChange={(v) => updateBrand("tagline", v)} />
@@ -149,24 +153,29 @@ export default function SettingsPage() {
             </SettingsSection>
 
             <SettingsSection title="Application settings" showDivider={false}>
+              <p className="-mt-2 mb-1 text-[12px] text-neutral-500">Changes reach the website within about a minute.</p>
               <div>
                 <SettingsToggleRow
                   label="Accept volunteer applications"
+                  description="Off: the Volunteer page says applications are closed and new ones are refused."
                   checked={settings.application.acceptVolunteerApplications}
                   onChange={(v) => updateApplication("acceptVolunteerApplications", v)}
                 />
                 <SettingsToggleRow
                   label="Accept registrations"
+                  description="Off: the Register and Volunteer pages say registrations are closed and new ones are refused."
                   checked={settings.application.acceptRegistrations}
                   onChange={(v) => updateApplication("acceptRegistrations", v)}
                 />
                 <SettingsToggleRow
                   label="Newsletter signup on website"
+                  description="Off: the newsletter signup box is hidden from the website."
                   checked={settings.application.newsletterSignup}
                   onChange={(v) => updateApplication("newsletterSignup", v)}
                 />
                 <SettingsToggleRow
                   label="Maintenance mode"
+                  description="On: every page of the website shows “Our website is being updated” instead of its content."
                   checked={settings.application.maintenanceMode}
                   onChange={(v) => updateApplication("maintenanceMode", v)}
                 />

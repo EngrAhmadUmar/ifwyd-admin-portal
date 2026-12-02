@@ -11,9 +11,11 @@ export type DonateSettings = {
 
 export function getDefaultDonateSettings(): DonateSettings {
   return {
-    bankName: "First Bank of Nigeria",
-    accountName: "Ikra Foundation for Women & Youth Development",
-    accountNumber: "3012345678",
+    // Empty on purpose: the website shows bank details to donors, so only
+    // real, verified details may ever be entered.
+    bankName: "",
+    accountName: "",
+    accountNumber: "",
     currency: "₦",
     suggestedAmounts: ["5,000", "10,000", "25,000", "50,000"],
     introText:

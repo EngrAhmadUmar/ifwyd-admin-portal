@@ -22,12 +22,13 @@ export type SettingsState = {
 
 export function getDefaultSettings(): SettingsState {
   return {
+    // Same as the backend defaults: the details the website already publishes.
     brand: {
       orgName: "Ikra Foundation for Women & Youth Development",
-      tagline: "Empowering women and youth across Nigeria",
-      contactEmail: "info@ifwyd.org",
-      contactPhone: "+234 810 000 0000",
-      address: "Bauchi, Nigeria",
+      tagline: "Empowering women, youth and the vulnerable in Bauchi through education, advocacy and community action.",
+      contactEmail: "ifwyd.ng@gmail.com",
+      contactPhone: "+234 902 556 6038",
+      address: "Yakubu Bauchi Quarters, after Dorawan Dalai, Bauchi, Nigeria",
     },
     social: {
       // Empty until real profile URLs are entered — the website footer hides empty ones.

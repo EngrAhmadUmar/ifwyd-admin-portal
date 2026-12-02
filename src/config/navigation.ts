@@ -1,6 +1,7 @@
 import {
   Briefcase,
   ClipboardList,
+  FileText,
   GraduationCap,
   HandCoins,
   Handshake,
@@ -31,6 +32,7 @@ export const mainNav: NavItem[] = [
   { label: "Career", href: "/career", icon: Briefcase },
   { label: "Team", href: "/team", icon: Users },
   { label: "Partners", href: "/partners", icon: Handshake },
+  { label: "Site Content", href: "/content", icon: FileText },
   // Inboxes (submissions from the website)
   { label: "Volunteer Applications", href: "/volunteer", icon: HeartHandshake },
   { label: "Registrations", href: "/register", icon: ClipboardList },

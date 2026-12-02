@@ -33,12 +33,17 @@ type SettingsToggleRowProps = {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** What the switch does on the website. */
+  description?: string;
 };
 
-export function SettingsToggleRow({ label, checked, onChange }: SettingsToggleRowProps) {
+export function SettingsToggleRow({ label, checked, onChange, description }: SettingsToggleRowProps) {
   return (
-    <div className="flex max-w-[460px] items-center justify-between gap-6 py-4">
-      <span className="text-[15px] font-normal text-neutral-900">{label}</span>
+    <div className="flex max-w-[560px] items-center justify-between gap-6 py-4">
+      <span>
+        <span className="block text-[15px] font-normal text-neutral-900">{label}</span>
+        {description && <span className="mt-0.5 block text-[12px] text-neutral-500">{description}</span>}
+      </span>
       <SettingsToggle checked={checked} onChange={onChange} />
     </div>
   );

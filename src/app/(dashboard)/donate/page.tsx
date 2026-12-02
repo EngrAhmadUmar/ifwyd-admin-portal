@@ -42,9 +42,11 @@ export default function DonatePage() {
     setSaveSuccess(false);
     setSaving(true);
 
+    // Amounts may use thousands separators ("5,000"), so a bare comma can't be the
+    // separator: split on comma-plus-space, semicolons, newlines or spaces instead.
     const suggestedAmounts = amountsInput
-      .split(",")
-      .map((value) => value.trim())
+      .split(/,\s+|[;\n]|\s+/)
+      .map((value) => value.trim().replace(/,$/, ""))
       .filter(Boolean);
     const next = { ...settings, suggestedAmounts };
 
@@ -87,18 +89,37 @@ export default function DonatePage() {
           <div className="px-6 py-6">
             <section className="border-b border-neutral-200/80 pb-6 pt-2">
               <h2 className="mb-2 text-[15px] font-semibold text-neutral-900">Bank details</h2>
+              <p className="mb-4 max-w-[640px] text-[12px] text-neutral-500">
+                Shown to donors on the Donate page once all three are filled in and “Accept bank transfer” is on.
+                <strong className="font-semibold text-neutral-700"> Double-check the account number</strong> — donors
+                will send money to exactly what is entered here.
+              </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-5">
                 <SettingsField label="Bank Name" value={settings.bankName} onChange={(v) => update("bankName", v)} />
                 <SettingsField label="Account Name" value={settings.accountName} onChange={(v) => update("accountName", v)} />
                 <SettingsField label="Account Number" value={settings.accountNumber} onChange={(v) => update("accountNumber", v)} />
-                <SettingsField label="Currency Symbol" value={settings.currency} onChange={(v) => update("currency", v)} />
+                <SettingsField
+                  label="Currency Symbol (not shown on the website yet)"
+                  value={settings.currency}
+                  onChange={(v) => update("currency", v)}
+                />
               </div>
             </section>
 
             <section className="border-b border-neutral-200/80 py-6">
               <h2 className="mb-2 text-[15px] font-semibold text-neutral-900">Donate page copy</h2>
+              <p className="mb-4 max-w-[640px] text-[12px] text-neutral-500">
+                Suggested amounts are in Naira, up to six; they become the amount buttons on the Donate page, and the
+                first three also appear on the homepage appeal. The intro text is the paragraph under the Donate
+                page headline. Changes appear within about a minute.
+              </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-5">
-                <SettingsField label="Suggested amounts (comma-separated)" value={amountsInput} onChange={setAmountsInput} />
+                <SettingsField
+                  label="Suggested amounts (separate with a comma and a space)"
+                  value={amountsInput}
+                  onChange={setAmountsInput}
+                  placeholder="5,000, 10,000, 25,000"
+                />
                 <SettingsTextArea label="Intro text" value={settings.introText} onChange={(v) => update("introText", v)} />
               </div>
             </section>
@@ -108,11 +129,13 @@ export default function DonatePage() {
               <div>
                 <SettingsToggleRow
                   label="Accept online payments"
+                  description="Not used yet — the website has no card payment provider; donors pledge by email."
                   checked={settings.acceptOnlinePayments}
                   onChange={(v) => update("acceptOnlinePayments", v)}
                 />
                 <SettingsToggleRow
                   label="Accept bank transfer"
+                  description="On (with all bank details filled in): the Donate page shows your bank details."
                   checked={settings.acceptBankTransfer}
                   onChange={(v) => update("acceptBankTransfer", v)}
                 />
