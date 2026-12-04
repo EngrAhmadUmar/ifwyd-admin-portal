@@ -5,6 +5,7 @@ import {
   PROJECTS_PER_PAGE,
   updateMockProject,
   type Project,
+  type ProjectStoryFields,
   type ProjectFocusArea,
   type ProjectStatus,
 } from "@/lib/projects-data";
@@ -28,12 +29,14 @@ export async function deleteProject(id: string): Promise<void> {
   await apiClient(`/api/admin/projects/${id}`, { method: "DELETE" });
 }
 
-export type CreateProjectInput = {
+export type CreateProjectInput = ProjectStoryFields & {
   title: string;
   summary: string;
   focusArea: ProjectFocusArea;
   tags: string[];
   thumbnailUrl: string | null;
+  /** Extra photos for the project page's Gallery section, in display order. */
+  galleryUrls: string[];
   body: string;
   status: ProjectStatus;
 };

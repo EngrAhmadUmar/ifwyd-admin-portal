@@ -33,6 +33,8 @@ export type ClassroomInput = {
   schedule: string;
   capacity: number;
   enrolled: number;
+  thumbnailUrl: string | null;
+  joinUrl: string;
   status: ClassroomStatus;
 };
 

@@ -117,7 +117,7 @@ export default function ProjectsPage() {
   const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Projects</h1>
@@ -156,7 +156,23 @@ export default function ProjectsPage() {
           ) : (
             items.map((project) => (
               <div key={project.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>
-                <span className="truncate pr-4 text-[13px] font-[500] text-black">{project.title}</span>
+                <span className="min-w-0 pr-4">
+                  <span className="block truncate text-[13px] font-[500] text-black">{project.title}</span>
+                  {(project.featured || project.showOnHomepage) && (
+                    <span className="mt-1 flex gap-1.5">
+                      {project.featured && (
+                        <span className="rounded-md bg-ifwyd-brand/10 px-1.5 py-0.5 text-[10px] font-medium text-ifwyd-brand">
+                          Featured
+                        </span>
+                      )}
+                      {project.showOnHomepage && (
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
+                          Homepage
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
                 <span className="text-[13px] font-[400] text-black">{project.focusArea}</span>
                 <span className="truncate pr-2 text-[13px] font-[400] text-neutral-500">/{project.slug}</span>
                 <span className="text-[13px] font-[400] text-black">{project.updatedDate}</span>

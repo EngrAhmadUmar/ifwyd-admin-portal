@@ -5,6 +5,7 @@ import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { errorMessage, type DataSource } from "@/lib/api/fallback";
 import { partnersApi } from "@/lib/api/partners";
+import { resolveMediaUrl } from "@/lib/media-url";
 import { PARTNERS_PER_PAGE, type Partner } from "@/lib/partners-data";
 import { cn } from "@/lib/utils";
 import { Plus } from "lucide-react";
@@ -62,7 +63,7 @@ export default function PartnersPage() {
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Partners</h1>
@@ -107,7 +108,7 @@ export default function PartnersPage() {
                   <span className="flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#FDF5FA] text-[10px] text-neutral-400">
                     {partner.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={partner.logoUrl} alt="" className="h-full w-full object-contain p-1" />
+                      <img src={resolveMediaUrl(partner.logoUrl) ?? ""} alt="" className="h-full w-full object-contain p-1" />
                     ) : (
                       "No logo"
                     )}

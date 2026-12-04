@@ -114,7 +114,7 @@ export default function ContactPage() {
   const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Contact Messages</h1>

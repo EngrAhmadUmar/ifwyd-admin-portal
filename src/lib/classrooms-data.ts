@@ -7,6 +7,10 @@ export type Classroom = {
   schedule: string;
   capacity: number;
   enrolled: number;
+  /** Photo on the website's Training card. */
+  thumbnailUrl?: string | null;
+  /** Online classes: where the card's button goes (e.g. a Google Classroom invite). */
+  joinUrl?: string;
   status: ClassroomStatus;
 };
 
@@ -21,6 +25,8 @@ export function createMockClassroom(input: {
   schedule: string;
   capacity: number;
   enrolled: number;
+  thumbnailUrl?: string | null;
+  joinUrl?: string;
   status: ClassroomStatus;
 }): Classroom {
   const classroom: Classroom = { id: `local-${Date.now()}`, ...input };

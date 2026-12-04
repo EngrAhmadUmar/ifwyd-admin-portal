@@ -35,6 +35,11 @@ export type JobInput = {
   description: string;
   type: JobType;
   status: JobStatus;
+  applyUrl: string;
+  /** "2026-12-31", or null for no deadline. */
+  closingDate: string | null;
+  /** "2026-11-02". */
+  postedAt: string;
 };
 
 export type JobResult = { job: JobPosting | null; source: DataSource; error?: string };

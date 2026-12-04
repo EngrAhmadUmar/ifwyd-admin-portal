@@ -68,7 +68,7 @@ export default function DonatePage() {
   }
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col overflow-hidden">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-neutral-900">Donate Settings</h1>

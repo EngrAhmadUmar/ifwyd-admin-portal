@@ -32,6 +32,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/register` | Registrations | Yes |
 | `/contact` | Contact messages | Yes |
 | `/newsletter` | Newsletter subscribers from the website, with CSV export | Yes |
+| `/impact` | Impact Numbers: the figures on the homepage, Our Impact and About pages | Yes |
+| `/testimonials` | Stories: testimonials on Our Impact, one featured as the "Story of Change" | Yes |
+| `/documents` | Reports & Policies on the Resources page (PDFs from the Media Library, or links) | Yes |
 | `/donate` | Donate page settings | Yes |
 | `/settings` | Organization settings | Yes |
 | `/news` | Full News list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |

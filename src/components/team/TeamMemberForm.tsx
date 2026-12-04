@@ -83,7 +83,7 @@ export function TeamMemberForm({ mode, editId }: TeamMemberFormProps) {
 
   if (loadError || notFound) {
     return (
-      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <p role={loadError ? "alert" : undefined} className={loadError ? "text-[15px] text-red-600" : "text-[15px] text-neutral-500"}>
           {loadError ? `Couldn't load this team member: ${loadError}` : "That team member couldn't be found."}
         </p>
@@ -92,7 +92,7 @@ export function TeamMemberForm({ mode, editId }: TeamMemberFormProps) {
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="shrink-0">
         <h1 className="text-[22px] font-semibold text-neutral-900">{mode === "edit" ? "Edit Team Member" : "New Team Member"}</h1>
         <p className="mt-1 text-[15px] font-normal text-neutral-900">Shown on the website&apos;s About page under “Our Team”.</p>

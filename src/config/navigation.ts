@@ -1,7 +1,9 @@
 import {
   Briefcase,
+  ChartColumn,
   ClipboardList,
   FileText,
+  FolderOpen,
   GraduationCap,
   HandCoins,
   Handshake,
@@ -10,6 +12,7 @@ import {
   Image as ImageIcon,
   Mail,
   MailPlus,
+  Quote,
   Settings,
   SquarePlus,
   Users,
@@ -33,6 +36,9 @@ export const mainNav: NavItem[] = [
   { label: "Team", href: "/team", icon: Users },
   { label: "Partners", href: "/partners", icon: Handshake },
   { label: "Site Content", href: "/content", icon: FileText },
+  { label: "Impact Numbers", href: "/impact", icon: ChartColumn },
+  { label: "Stories", href: "/testimonials", icon: Quote },
+  { label: "Reports & Policies", href: "/documents", icon: FolderOpen },
   // Inboxes (submissions from the website)
   { label: "Volunteer Applications", href: "/volunteer", icon: HeartHandshake },
   { label: "Registrations", href: "/register", icon: ClipboardList },

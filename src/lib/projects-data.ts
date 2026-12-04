@@ -1,7 +1,44 @@
 export type ProjectStatus = "Draft" | "Published";
 export type ProjectFocusArea = "Education" | "Protection" | "Women" | "Youth";
 
-export type Project = {
+/** Optional story fields for the website's project page; empty hides that part. */
+export type ProjectStoryFields = {
+  /** Shown in the hero tag after the focus area, e.g. "Relief". */
+  kind: string;
+  /** The "What changed" block. */
+  outcomeHeading: string;
+  outcomeText: string;
+  quote: string;
+  quoteAuthor: string;
+  /** Facts sidebar. */
+  location: string;
+  period: string;
+  peopleReached: string;
+  partners: string;
+  /** The line on the donate card beside the story. */
+  donateText: string;
+  /** The Projects page's featured project (only one at a time). */
+  featured: boolean;
+  /** Listed in the homepage's projects section. */
+  showOnHomepage: boolean;
+};
+
+export const EMPTY_PROJECT_STORY: ProjectStoryFields = {
+  kind: "",
+  outcomeHeading: "",
+  outcomeText: "",
+  quote: "",
+  quoteAuthor: "",
+  location: "",
+  period: "",
+  peopleReached: "",
+  partners: "",
+  donateText: "",
+  featured: false,
+  showOnHomepage: false,
+};
+
+export type Project = Partial<ProjectStoryFields> & {
   id: string;
   title: string;
   slug: string;
@@ -11,6 +48,8 @@ export type Project = {
   updatedDate: string;
   tags?: string[];
   thumbnailUrl?: string | null;
+  /** Extra photos for the Gallery section at the bottom of the project's page. */
+  galleryUrls?: string[];
   body?: string;
 };
 
@@ -37,10 +76,12 @@ export function createMockProject(input: {
   focusArea: ProjectFocusArea;
   tags: string[];
   thumbnailUrl: string | null;
+  galleryUrls?: string[];
   body: string;
   status: ProjectStatus;
-}): Project {
+} & Partial<ProjectStoryFields>): Project {
   const project: Project = {
+    ...input,
     id: `local-${Date.now()}`,
     title: input.title,
     slug: slugify(input.title),
@@ -50,6 +91,7 @@ export function createMockProject(input: {
     updatedDate: formatToday(),
     tags: input.tags,
     thumbnailUrl: input.thumbnailUrl,
+    galleryUrls: input.galleryUrls ?? [],
     body: input.body,
   };
   mockProjects.unshift(project);
@@ -68,6 +110,7 @@ export function updateMockProject(
     focusArea: ProjectFocusArea;
     tags: string[];
     thumbnailUrl: string | null;
+    galleryUrls: string[];
     body: string;
     status: ProjectStatus;
   }>,

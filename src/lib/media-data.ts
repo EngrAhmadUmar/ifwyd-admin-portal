@@ -1,25 +1,47 @@
+export type MediaKind = "image" | "document";
+
 export type MediaItem = {
   id: string;
   filename: string;
+  /** Public URL — what news posts, team members, partners etc. store. */
   url: string;
   uploadedDate: string;
   sizeLabel: string;
+  sizeBytes?: number;
+  contentType?: string;
+  kind?: MediaKind;
 };
 
-export const MEDIA_PER_PAGE = 12;
+export const MEDIA_PER_PAGE = 24;
+
+/** PNG/JPEG/WebP/GIF images and PDFs — the backend checks the real file content too. */
+export const ACCEPTED_MEDIA_TYPES = "image/png,image/jpeg,image/webp,image/gif,application/pdf";
+
+export function mediaKind(item: Pick<MediaItem, "kind" | "contentType" | "filename">): MediaKind {
+  if (item.kind) return item.kind;
+  if (item.contentType) return item.contentType.startsWith("image/") ? "image" : "document";
+  return /\.pdf$/i.test(item.filename) ? "document" : "image";
+}
+
+export function formatBytes(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function formatToday(): string {
   return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** Adds a media item to the in-memory mock library (dev-only, no backend yet). */
-export function createMockMediaItem(input: { filename: string; url: string; sizeLabel: string }): MediaItem {
+/** Adds a media item to the in-memory mock library (dev-only, backend unreachable). */
+export function createMockMediaItem(input: { filename: string; url: string; sizeBytes: number; contentType: string }): MediaItem {
   const item: MediaItem = {
     id: `local-${Date.now()}`,
     filename: input.filename,
     url: input.url,
     uploadedDate: formatToday(),
-    sizeLabel: input.sizeLabel,
+    sizeLabel: formatBytes(input.sizeBytes),
+    sizeBytes: input.sizeBytes,
+    contentType: input.contentType,
+    kind: input.contentType.startsWith("image/") ? "image" : "document",
   };
   mockMedia.unshift(item);
   return item;

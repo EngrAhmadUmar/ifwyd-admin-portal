@@ -1,6 +1,7 @@
 "use client";
 
-import { SettingsField, SettingsSelect, SettingsTextArea } from "@/components/settings/SettingsField";
+import { ContentEditor } from "@/components/content/ContentEditor";
+import { SettingsField, SettingsSelect } from "@/components/settings/SettingsField";
 import { createJob, getJob, updateJob } from "@/lib/api/career";
 import { errorMessage } from "@/lib/api/fallback";
 import { JOB_STATUSES, JOB_TYPES, type JobStatus, type JobType } from "@/lib/career-data";
@@ -12,6 +13,29 @@ type JobFormProps = {
   editId?: string;
 };
 
+/** Today as "2026-12-04" in the editor's own time zone. */
+function todayIso(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** "forms.gle/abc" → "https://forms.gle/abc"; null if it isn't a web address. */
+function normaliseLink(input: string): string | null {
+  const value = input.trim();
+  if (!value) return "";
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Hint({ children }: { children: React.ReactNode }) {
+  return <p className="mt-1 text-[12px] text-neutral-500">{children}</p>;
+}
+
 export function JobForm({ mode, editId }: JobFormProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -22,6 +46,9 @@ export function JobForm({ mode, editId }: JobFormProps) {
   const [description, setDescription] = useState<string | null>(mode === "create" ? "" : null);
   const [type, setType] = useState<JobType>("Full-time");
   const [status, setStatus] = useState<JobStatus>("Open");
+  const [applyUrl, setApplyUrl] = useState("");
+  const [closingDate, setClosingDate] = useState("");
+  const [postedAt, setPostedAt] = useState(todayIso);
   const [loading, setLoading] = useState(mode === "edit");
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -49,6 +76,9 @@ export function JobForm({ mode, editId }: JobFormProps) {
       setDescription(result.job.description ?? null);
       setType(result.job.type);
       setStatus(result.job.status);
+      setApplyUrl(result.job.applyUrl ?? "");
+      setClosingDate(result.job.closingDate ?? "");
+      setPostedAt(result.job.postedAt ?? todayIso());
       setLoading(false);
     });
     return () => {
@@ -56,15 +86,35 @@ export function JobForm({ mode, editId }: JobFormProps) {
     };
   }, [mode, editId]);
 
+  const closingPassed = Boolean(closingDate) && closingDate < todayIso();
+
   async function handleSave() {
     if (!title.trim()) {
       setFormError("Add a title before saving.");
       return;
     }
+    const link = normaliseLink(applyUrl);
+    if (link === null) {
+      setFormError("The application link doesn't look like a web address — copy it from the browser's address bar.");
+      return;
+    }
+    if (closingDate && postedAt && closingDate < postedAt) {
+      setFormError("The closing date is before the posted date.");
+      return;
+    }
     setFormError(null);
     setSaving(true);
 
-    const fields = { title, department, location, type, status };
+    const fields = {
+      title,
+      department,
+      location,
+      type,
+      status,
+      applyUrl: link,
+      closingDate: closingDate || null,
+      postedAt,
+    };
 
     try {
       if (mode === "edit" && editId) {
@@ -81,7 +131,7 @@ export function JobForm({ mode, editId }: JobFormProps) {
 
   if (loadError) {
     return (
-      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <p role="alert" className="text-[15px] text-red-600">
           Couldn&apos;t load this job posting: {loadError}
         </p>
@@ -91,20 +141,20 @@ export function JobForm({ mode, editId }: JobFormProps) {
 
   if (notFound) {
     return (
-      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <p className="text-[15px] text-neutral-500">That job posting couldn&apos;t be found.</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="shrink-0">
         <h1 className="text-[22px] font-semibold text-neutral-900">
           {mode === "edit" ? "Edit Job Posting" : "New Job Posting"}
         </h1>
         <p className="mt-1 text-[15px] font-normal text-neutral-900">
-          {mode === "edit" ? "Update this role's details." : "Add a new open role to the Career page."}
+          Open roles are listed on the website&apos;s Careers page and the Get Involved page.
         </p>
       </div>
 
@@ -115,29 +165,82 @@ export function JobForm({ mode, editId }: JobFormProps) {
           <p className="py-16 text-center text-[13px] text-neutral-400">Loading...</p>
         ) : (
           <div className="space-y-5 px-6 py-6">
-            <SettingsField label="Title" value={title} onChange={setTitle} />
-            <div className="grid grid-cols-2 gap-4">
-              <SettingsField label="Department" value={department} onChange={setDepartment} />
-              <SettingsField label="Location" value={location} onChange={setLocation} />
+            <SettingsField label="Title" value={title} onChange={setTitle} placeholder="e.g. GBV Programme Officer" />
+            <div>
+              <div className="grid grid-cols-3 gap-4">
+                <SettingsField label="Department" value={department} onChange={setDepartment} placeholder="e.g. Programmes" />
+                <SettingsField label="Location" value={location} onChange={setLocation} placeholder="e.g. Bauchi" />
+                <SettingsSelect label="Type" value={type} onChange={(value) => setType(value as JobType)} options={JOB_TYPES} />
+              </div>
+              <Hint>Shown together under the title, e.g. “Programmes · Bauchi · Full-time”.</Hint>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <SettingsSelect label="Type" value={type} onChange={(value) => setType(value as JobType)} options={JOB_TYPES} />
-              <SettingsSelect
-                label="Status"
-                value={status}
-                onChange={(value) => setStatus(value as JobStatus)}
-                options={JOB_STATUSES}
+
+            <div>
+              <SettingsField
+                label="Application link (optional)"
+                type="url"
+                value={applyUrl}
+                onChange={setApplyUrl}
+                placeholder="https://forms.gle/..."
               />
+              <Hint>
+                Where the website&apos;s Apply button goes, e.g. a Google Form. Without one, Apply opens an email to the
+                organisation.
+              </Hint>
             </div>
-            <SettingsTextArea
-              label="Description"
-              value={description ?? ""}
-              onChange={setDescription}
-              rows={6}
-              placeholder={
-                description === null ? "The current description is kept unless you type a new one here." : undefined
-              }
-            />
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block">
+                  <span className="mb-2 block text-[13px] font-medium text-neutral-900">Posted date</span>
+                  <input
+                    type="date"
+                    value={postedAt}
+                    onChange={(event) => setPostedAt(event.target.value)}
+                    className="h-[47px] w-full rounded-[10px] bg-[#F5F5F5] px-4 text-[14px] text-neutral-900 outline-none focus:ring-2 focus:ring-ifwyd-brand/20"
+                  />
+                </label>
+                <Hint>Shown as “Posted …” when there&apos;s no closing date.</Hint>
+              </div>
+              <div>
+                <label className="block">
+                  <span className="mb-2 block text-[13px] font-medium text-neutral-900">Closing date (optional)</span>
+                  <input
+                    type="date"
+                    value={closingDate}
+                    onChange={(event) => setClosingDate(event.target.value)}
+                    className="h-[47px] w-full rounded-[10px] bg-[#F5F5F5] px-4 text-[14px] text-neutral-900 outline-none focus:ring-2 focus:ring-ifwyd-brand/20"
+                  />
+                </label>
+                <Hint>
+                  {closingPassed ? (
+                    <span className="font-medium text-amber-700">This date has passed, so the role is no longer on the website.</span>
+                  ) : (
+                    "Shown as “Closes …”. The role leaves the website after this day."
+                  )}
+                </Hint>
+              </div>
+              <div>
+                <SettingsSelect
+                  label="Status"
+                  value={status}
+                  onChange={(value) => setStatus(value as JobStatus)}
+                  options={JOB_STATUSES}
+                />
+                <Hint>Only Open roles appear on the website.</Hint>
+              </div>
+            </div>
+
+            <div className="flex min-h-[240px] flex-col">
+              <span className="mb-2 block text-[13px] font-medium text-neutral-900">Description</span>
+              <ContentEditor
+                content={description ?? ""}
+                onChange={setDescription}
+                toolbar="article"
+                className="max-h-[60vh] min-h-[240px]"
+              />
+              <Hint>The role, responsibilities and requirements. Use headings and bullet lists to keep it easy to scan.</Hint>
+            </div>
           </div>
         )}
       </div>

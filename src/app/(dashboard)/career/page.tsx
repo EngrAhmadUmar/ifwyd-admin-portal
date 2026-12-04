@@ -53,8 +53,25 @@ function StatusBadge({ status }: { status: JobStatus }) {
   );
 }
 
-const COLUMNS = ["Title", "Department", "Location", "Type", "Status", "Action"] as const;
-const COL_GRID = "grid-cols-[1.8fr_1.1fr_1fr_1fr_1fr_68px]";
+const COLUMNS = ["Title", "Department", "Location", "Type", "Closes", "Status", "Action"] as const;
+const COL_GRID = "grid-cols-[1.8fr_1fr_1fr_0.9fr_1fr_1fr_68px]";
+
+/** "2026-12-31" → "31 Dec 2026", flagged once it has passed (the role is then hidden on the website). */
+function ClosingDate({ value }: { value?: string | null }) {
+  if (!value) return <span className="text-[13px] text-neutral-400">—</span>;
+  const date = new Date(`${value}T12:00:00`);
+  const label = Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const today = new Date();
+  const passed = value < `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return (
+    <span className={cn("text-[13px]", passed ? "text-amber-700" : "text-black")} title={passed ? "Deadline passed — hidden on the website" : undefined}>
+      {label}
+      {passed && <span className="block text-[11px]">passed · hidden</span>}
+    </span>
+  );
+}
 
 export default function CareerPage() {
   const router = useRouter();
@@ -117,7 +134,7 @@ export default function CareerPage() {
   const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Career</h1>
@@ -160,6 +177,7 @@ export default function CareerPage() {
                 <span className="text-[13px] font-[400] text-black">{job.department}</span>
                 <span className="text-[13px] font-[400] text-black">{job.location}</span>
                 <span className="text-[13px] font-[400] text-black">{job.type}</span>
+                <ClosingDate value={job.closingDate} />
                 <div>
                   <StatusBadge status={job.status} />
                 </div>

@@ -7,6 +7,7 @@ import { fetchDashboard, type DashboardView } from "@/lib/api/dashboard";
 import { deleteNews } from "@/lib/api/news";
 import { deleteProject } from "@/lib/api/projects";
 import type { ContentItem } from "@/lib/dashboard-data";
+import { resolveMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { Pencil, PlusIcon, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -42,7 +43,7 @@ function ContentRow({ item, onDelete }: { item: ContentItem; onDelete: () => voi
     <div className="flex items-center gap-4 border-b border-neutral-100 px-6 py-4 last:border-0 hover:bg-neutral-50/60">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={item.thumbnail}
+        src={resolveMediaUrl(item.thumbnail) ?? ""}
         alt=""
         className="h-[80px] w-[122px] shrink-0 rounded-xl object-cover"
       />
@@ -144,7 +145,7 @@ export function DashboardPageClient() {
   }
 
   return (
-    <div className="flex mt-3 h-full min-h-0 min-w-0 flex-col gap-5 overflow-hidden">
+    <div className="flex mt-3 min-h-0 flex-1 min-w-0 flex-col gap-5">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-neutral-900">All Content</h1>

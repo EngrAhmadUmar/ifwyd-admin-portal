@@ -6,10 +6,16 @@
   body {
     @apply bg-white text-neutral-900;
     font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+    /* Very long words or links (e.g. pasted URLs) wrap instead of running off the page. */
+    overflow-wrap: break-word;
   }
 }
 
 @layer components {
+  .content-editor {
+    overflow-wrap: anywhere;
+  }
+
   .content-editor p {
     @apply mb-4;
   }
@@ -24,5 +30,30 @@
 
   .content-editor strong {
     @apply font-semibold;
+  }
+
+  /* Article blocks — roughly as the website's article page shows them. */
+  .content-editor h2 {
+    @apply mb-3 mt-6 text-[22px] font-bold leading-tight text-neutral-900;
+  }
+
+  .content-editor h3 {
+    @apply mb-2 mt-5 text-[18px] font-bold text-neutral-900;
+  }
+
+  .content-editor ol {
+    @apply mb-4 list-decimal space-y-1 pl-5;
+  }
+
+  .content-editor blockquote {
+    @apply my-5 rounded-xl border-l-4 border-ifwyd-brand bg-[#FDF5FA] px-5 py-4 text-[17px] font-semibold;
+  }
+
+  .content-editor a {
+    @apply font-medium text-ifwyd-brand underline underline-offset-2;
+  }
+
+  .content-editor img {
+    @apply my-4 h-auto max-w-full rounded-xl;
   }
 }

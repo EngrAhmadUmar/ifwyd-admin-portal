@@ -1,6 +1,7 @@
 "use client";
 
 import { SettingsField, SettingsSelect } from "@/components/settings/SettingsField";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { createClassroom, getClassroom, updateClassroom } from "@/lib/api/classrooms";
 import { errorMessage } from "@/lib/api/fallback";
 import { CLASSROOM_STATUSES, type ClassroomStatus } from "@/lib/classrooms-data";
@@ -20,6 +21,8 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
   const [capacity, setCapacity] = useState("0");
   const [enrolled, setEnrolled] = useState("0");
   const [status, setStatus] = useState<ClassroomStatus>("Draft");
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [joinUrl, setJoinUrl] = useState("");
   const [loading, setLoading] = useState(mode === "edit");
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -47,6 +50,8 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
       setCapacity(String(result.classroom.capacity));
       setEnrolled(String(result.classroom.enrolled));
       setStatus(result.classroom.status);
+      setThumbnailUrl(result.classroom.thumbnailUrl ?? null);
+      setJoinUrl(result.classroom.joinUrl ?? "");
       setLoading(false);
     });
     return () => {
@@ -59,6 +64,14 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
       setFormError("Add a name before saving.");
       return;
     }
+    const capacityNumber = Number(capacity) || 0;
+    const enrolledNumber = Number(enrolled) || 0;
+    if (capacityNumber > 0 && enrolledNumber > capacityNumber) {
+      setFormError(`Enrolled (${enrolledNumber}) can't be more than the capacity (${capacityNumber}).`);
+      return;
+    }
+    const link = joinUrl.trim();
+    const normalisedLink = link && !/^https?:\/\//i.test(link) ? `https://${link}` : link;
     setFormError(null);
     setSaving(true);
 
@@ -66,8 +79,10 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
       name,
       subject,
       schedule,
-      capacity: Number(capacity) || 0,
-      enrolled: Number(enrolled) || 0,
+      capacity: capacityNumber,
+      enrolled: enrolledNumber,
+      thumbnailUrl,
+      joinUrl: normalisedLink,
       status,
     };
 
@@ -86,7 +101,7 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
 
   if (loadError) {
     return (
-      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <p role="alert" className="text-[15px] text-red-600">
           Couldn&apos;t load this classroom: {loadError}
         </p>
@@ -96,20 +111,20 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
 
   if (notFound) {
     return (
-      <div className="mt-3 flex h-full min-h-0 flex-col items-center justify-center text-center">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <p className="text-[15px] text-neutral-500">That classroom couldn&apos;t be found.</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="shrink-0">
         <h1 className="text-[22px] font-semibold text-neutral-900">
           {mode === "edit" ? "Edit Classroom" : "New Classroom"}
         </h1>
         <p className="mt-1 text-[15px] font-normal text-neutral-900">
-          {mode === "edit" ? "Update this classroom's details." : "Add a new classroom program."}
+          Shown as a card on the Training tab of the website&apos;s Learning Hub (Resources page), while its status is Active.
         </p>
       </div>
 
@@ -120,10 +135,35 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
           <p className="py-16 text-center text-[13px] text-neutral-400">Loading...</p>
         ) : (
           <div className="space-y-5 px-6 py-6">
-            <SettingsField label="Name" value={name} onChange={setName} />
+            <ImageUploadField
+              label="Cover image"
+              kind="cover"
+              value={thumbnailUrl}
+              onChange={setThumbnailUrl}
+              hint="The photo on the class's card. Landscape works best."
+            />
+            <SettingsField label="Name" value={name} onChange={setName} placeholder="e.g. Introduction to Gender-Based Violence" />
             <div className="grid grid-cols-2 gap-4">
-              <SettingsField label="Subject" value={subject} onChange={setSubject} />
-              <SettingsField label="Schedule" value={schedule} onChange={setSchedule} placeholder="e.g. Mon & Wed, 10am" />
+              <div>
+                <SettingsField label="Subject" value={subject} onChange={setSubject} placeholder="e.g. GBV Awareness" />
+                <p className="mt-1 text-[12px] text-neutral-500">The small heading above the name on the card.</p>
+              </div>
+              <div>
+                <SettingsField label="Schedule" value={schedule} onChange={setSchedule} placeholder="e.g. Mon & Wed, 10am  ·  Online" />
+                <p className="mt-1 text-[12px] text-neutral-500">Shown in the badge on the photo — keep it short.</p>
+              </div>
+            </div>
+            <div>
+              <SettingsField
+                label="Join link (online classes, optional)"
+                type="url"
+                value={joinUrl}
+                onChange={setJoinUrl}
+                placeholder="https://classroom.google.com/c/..."
+              />
+              <p className="mt-1 text-[12px] text-neutral-500">
+                Where people go to join, e.g. a Google Classroom invite. Without one, the card asks people to register their interest.
+              </p>
             </div>
             <div className="grid grid-cols-3 gap-4">
               <SettingsField label="Capacity" type="number" value={capacity} onChange={setCapacity} />
@@ -135,6 +175,9 @@ export function ClassroomForm({ mode, editId }: ClassroomFormProps) {
                 options={CLASSROOM_STATUSES}
               />
             </div>
+            <p className="-mt-2 text-[12px] text-neutral-500">
+              Capacity and enrolled are for your records (0 capacity = no limit). Only Active classes appear on the website.
+            </p>
           </div>
         )}
       </div>

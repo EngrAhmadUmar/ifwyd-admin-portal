@@ -88,7 +88,7 @@ export default function NewsletterPage() {
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Newsletter</h1>

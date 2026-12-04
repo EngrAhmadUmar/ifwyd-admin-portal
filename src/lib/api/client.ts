@@ -68,7 +68,8 @@ export async function apiClient<T>(path: string, options: RequestInit = {}): Pro
       return await fetch(target, {
         ...options,
         headers: {
-          "Content-Type": "application/json",
+          // File uploads (FormData) need the browser to set the multipart boundary itself.
+          ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
           ...(t ? { Authorization: `Bearer ${t}` } : {}),
           ...(options.headers ?? {}),
         },

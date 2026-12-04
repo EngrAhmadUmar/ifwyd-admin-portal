@@ -41,8 +41,9 @@ export async function fetchList<T>(
   mockItems: T[],
 ): Promise<ListResult<T>> {
   try {
+    const separator = path.includes("?") ? "&" : "?";
     const data = await apiClient<{ items: T[]; total: number; page: number; limit: number }>(
-      `${path}?page=${page}&limit=${limit}`,
+      `${path}${separator}page=${page}&limit=${limit}`,
     );
     return { ...data, source: "api" };
   } catch (error) {

@@ -33,6 +33,13 @@ export type CreateNewsInput = {
   category: string;
   tags: string[];
   thumbnailUrl: string | null;
+  /** Describes the cover image for screen readers. */
+  thumbnailAlt: string;
+  /** Press coverage elsewhere; null for an article written here. */
+  sourceUrl: string | null;
+  galleryUrls: string[];
+  /** "2026-12-01" — shown on cards and the article, and orders the news. */
+  publishedAt: string;
   body: string;
   status: NewsStatus;
 };

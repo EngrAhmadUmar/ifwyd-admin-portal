@@ -5,6 +5,7 @@ import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { errorMessage, type DataSource } from "@/lib/api/fallback";
 import { teamApi } from "@/lib/api/team";
+import { resolveMediaUrl } from "@/lib/media-url";
 import { TEAM_PER_PAGE, type TeamMember } from "@/lib/team-data";
 import { cn } from "@/lib/utils";
 import { Plus } from "lucide-react";
@@ -72,7 +73,7 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="mt-3 flex h-full min-h-0 flex-col">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Team</h1>
@@ -117,7 +118,7 @@ export default function TeamPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ifwyd-brand/10 text-[12px] font-semibold text-ifwyd-brand">
                     {member.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={member.photoUrl} alt="" className="h-full w-full object-cover" />
+                      <img src={resolveMediaUrl(member.photoUrl) ?? ""} alt="" className="h-full w-full object-cover" />
                     ) : (
                       initials(member.name)
                     )}
