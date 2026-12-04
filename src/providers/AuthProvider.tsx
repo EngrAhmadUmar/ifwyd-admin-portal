@@ -17,7 +17,14 @@ import {
   saveTokens,
 } from "@/lib/auth";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+/** True when .env has a backend URL (Next proxies /api to it). */
+const API_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_API_URL);
+
+/** Browser uses same-origin /api (rewritten by Next); server uses absolute URL. */
+function apiBase(): string {
+  if (typeof window !== "undefined") return "";
+  return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+}
 
 interface AuthState {
   user: AuthUser | null;
@@ -80,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<string | null> => {
-    if (!API_URL) {
+    if (!API_CONFIGURED) {
       if (process.env.NODE_ENV === "development") {
         const { user, accessToken, refreshToken } = devFallbackLogin(email);
         saveTokens(accessToken, refreshToken);
@@ -91,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/login`, {
+      const res = await fetch(`${apiBase()}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -118,14 +125,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({ user, isLoading: false });
         return null;
       }
-      return `Cannot reach API at ${API_URL}.`;
+      return "Cannot reach API. Is the backend running?";
     }
   }, []);
 
   const logout = useCallback(async () => {
     const refresh = getRefreshToken();
-    if (refresh && API_URL) {
-      fetch(`${API_URL}/api/auth/logout`, {
+    if (refresh && API_CONFIGURED) {
+      fetch(`${apiBase()}/api/auth/logout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refresh }),

@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ContentEditor } from "@/components/content/ContentEditor";
 import { fetchContentSections, saveContentSection } from "@/lib/api/content";
 import { getDefaultContentSections, type ContentSection } from "@/lib/content-data";
@@ -11,7 +13,7 @@ export default function ContentPage() {
   const [selectedId, setSelectedId] = useState<string>(sections[0]?.id ?? "");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -53,7 +55,7 @@ export default function ContentPage() {
     setSaveSuccess(false);
     setSaving(true);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         await saveContentSection(selected);
         setSaveSuccess(true);
@@ -68,7 +70,7 @@ export default function ContentPage() {
   }
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col overflow-hidden">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-neutral-900">Site Content</h1>
@@ -76,11 +78,7 @@ export default function ContentPage() {
             Edit copy shown on the public website&apos;s Home and About pages.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -117,7 +115,11 @@ export default function ContentPage() {
             </div>
           ) : (
             <>
-              <p className="mb-3 shrink-0 text-[13px] text-neutral-500">{selected.description}</p>
+              <p className="mb-1 shrink-0 text-[13px] text-neutral-500">{selected.description}</p>
+              <p className="mb-3 shrink-0 text-[12px] text-neutral-400">
+                The website shows this as plain paragraphs in its own style — bold, italics and links aren&apos;t
+                shown. Leave it empty to use the website&apos;s original text. Changes appear within about a minute.
+              </p>
               <ContentEditor content={selected.body} onChange={updateBody} disabled={saving} />
             </>
           )}
@@ -126,7 +128,8 @@ export default function ContentPage() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={loading || saving || !selected}
+              // After a failed load the editor holds placeholder copy — never save that over the real content.
+              disabled={loading || saving || !selected || source === "error"}
               className="h-[48px] w-[120px] rounded-full bg-black text-[14px] font-medium text-white transition-colors hover:bg-neutral-900 disabled:opacity-60"
             >
               {saving ? "Saving..." : "Save"}

@@ -1,19 +1,25 @@
 import { getDefaultSettings, type SettingsState } from "@/lib/settings-data";
 import { apiClient } from "./client";
+import { canUseMock, errorMessage, type DataSource } from "./fallback";
 
 export type SettingsResult = {
   settings: SettingsState;
-  source: "api" | "mock";
+  source: DataSource;
   error?: string;
 };
 
+/**
+ * On "error" the returned settings are placeholders, not the saved ones —
+ * the page must not let them be saved back over the real values.
+ */
 export async function fetchSettings(): Promise<SettingsResult> {
   try {
     const settings = await apiClient<SettingsState>("/api/admin/settings");
     return { settings, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Settings API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[settings] Using demo data:", message);
+    const message = errorMessage(error, "Settings API request failed");
+    if (!canUseMock(error)) return { settings: getDefaultSettings(), source: "error", error: message };
+    console.warn("[settings] Using demo data:", message);
     return { settings: getDefaultSettings(), source: "mock", error: message };
   }
 }

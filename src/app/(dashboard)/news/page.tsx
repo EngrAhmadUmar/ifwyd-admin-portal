@@ -1,31 +1,44 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteNews, fetchNews, updateNewsStatus } from "@/lib/api/news";
 import { NEWS_PER_PAGE, type NewsPost, type NewsStatus } from "@/lib/news-data";
 import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-type PendingAction = { type: "publish" | "unpublish" | "delete"; id: string };
+type PendingAction = { type: "publish" | "unpublish" | "delete"; id: string; title: string };
 
-const MODAL_CONFIG: Record<PendingAction["type"], { title: string; description: string; confirmLabel: string }> = {
-  publish: {
-    title: "Publish Post",
-    description: "Publish this post? It will become visible on the public website.",
-    confirmLabel: "Publish",
-  },
-  unpublish: {
-    title: "Unpublish Post",
-    description: "Unpublish this post? It will be hidden from the public website.",
-    confirmLabel: "Unpublish",
-  },
-  delete: {
-    title: "Delete Post",
-    description: "This will permanently remove this news post. This cannot be undone.",
-    confirmLabel: "Delete",
-  },
-};
+function getModalConfig(action: PendingAction) {
+  switch (action.type) {
+    case "publish":
+      return {
+        title: "Publish Post",
+        description: `Publish "${action.title}"? It will become visible on the public website.`,
+        confirmLabel: "Publish",
+        danger: false,
+      };
+    case "unpublish":
+      return {
+        title: "Unpublish Post",
+        description: `Unpublish "${action.title}"? It will be hidden from the public website.`,
+        confirmLabel: "Unpublish",
+        danger: false,
+      };
+    case "delete":
+      return {
+        title: "Delete this post?",
+        description: `"${action.title}" will be removed from the website. This action can't be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      };
+  }
+}
 
 const STATUS_STYLES: Record<NewsStatus, string> = {
   Published: "bg-[#E8F5E9] text-[#13BE00]",
@@ -44,11 +57,12 @@ const COLUMNS = ["Title", "Category", "Author", "Published", "Status", "Action"]
 const COL_GRID = "grid-cols-[2fr_1fr_1fr_1fr_1fr_68px]";
 
 export default function NewsPage() {
+  const router = useRouter();
   const [items, setItems] = useState<NewsPost[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -74,7 +88,7 @@ export default function NewsPage() {
     const { type, id } = pendingAction;
     setActionError(null);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteNews(id);
@@ -100,10 +114,10 @@ export default function NewsPage() {
     setPendingAction(null);
   }
 
-  const modal = pendingAction ? MODAL_CONFIG[pendingAction.type] : null;
+  const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">News</h1>
@@ -111,11 +125,16 @@ export default function NewsPage() {
             Create, publish, and manage news posts shown on the website.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Link
+            href="/posts/new"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-ifwyd-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-ifwyd-brand-dark"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            New Post
+          </Link>
+          <ApiStatusNote source={source} error={loadError} className="max-w-[220px] text-right text-[10px] font-light text-neutral-500" />
+        </div>
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -133,7 +152,7 @@ export default function NewsPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading news...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No news posts yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load news posts." : "No news posts yet."}</p>
           ) : (
             items.map((post) => (
               <div key={post.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>
@@ -147,11 +166,17 @@ export default function NewsPage() {
                 <ActionMenu
                   ariaLabel="Post actions"
                   items={[
+                    { label: "Edit", onClick: () => router.push(`/posts/${post.id}/edit?type=news`) },
                     {
                       label: post.status === "Published" ? "Unpublish" : "Publish",
-                      onClick: () => setPendingAction({ type: post.status === "Published" ? "unpublish" : "publish", id: post.id }),
+                      onClick: () =>
+                        setPendingAction({
+                          type: post.status === "Published" ? "unpublish" : "publish",
+                          id: post.id,
+                          title: post.title,
+                        }),
                     },
-                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: post.id }) },
+                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: post.id, title: post.title }) },
                   ]}
                 />
               </div>
@@ -193,6 +218,7 @@ export default function NewsPage() {
           description={modal.description}
           confirmLabel={modal.confirmLabel}
           cancelLabel="Cancel"
+          variant={modal.danger ? "danger" : "default"}
         />
       )}
     </div>

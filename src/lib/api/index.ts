@@ -1,4 +1,6 @@
-export { apiClient } from "./client";
+export { ApiError, apiClient } from "./client";
+export { canUseMock, errorMessage } from "./fallback";
+export type { DataSource, ListResult } from "./fallback";
 export { fetchDashboard } from "./dashboard";
 export type { DashboardFetchResult, DashboardView } from "./dashboard";
 export { badgeForHref, fetchNavBadges } from "./nav-badges";
@@ -23,3 +25,8 @@ export { fetchContentSections, saveContentSection } from "./content";
 export type { ContentSectionsResult } from "./content";
 export { fetchSettings, resetSettings, saveSettings } from "./settings";
 export type { SettingsResult } from "./settings";
+export { deleteSubscriber, exportSubscribers, fetchSubscribers } from "./newsletter";
+export type { NewsletterListResult } from "./newsletter";
+export { teamApi } from "./team";
+export { partnersApi } from "./partners";
+export type { ItemResult, SaveResult } from "./crud";

@@ -2,7 +2,7 @@
 
 Admin portal for the [IFWYD website](https://github.com/EngrAhmadUmar/ifwyd-website) (Ikra Foundation for Women & Youth Development). Lets staff manage news, projects, classrooms, careers, and form submissions without touching code.
 
-Built with the same stack and coding conventions as [alpha-rides-admin-portal](https://github.com/EngrAhmadUmar/alpha-rides-admin-portal): Next.js App Router, TypeScript, Tailwind, and a thin API layer that gracefully falls back to mock data whenever the backend isn't reachable.
+Backend: [ifwyd-api](https://github.com/EngrAhmadUmar/ifwyd-api) — built specifically to match this portal's types field-for-field, so no response mapping is needed on this side.
 
 ## Setup
 
@@ -12,27 +12,35 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). There's no backend yet, so:
+Open [http://localhost:3000](http://localhost:3000).
 
-- Every `lib/api/*` module tries the real API first, then falls back to mock data in `lib/*-data.ts` (an "API error" note shows up next to the page title when this happens).
-- Login has no backend to call yet either. In development, `AuthProvider` fakes a valid session for **any** email/password so you can click through the whole portal. This fallback is skipped once `NEXT_PUBLIC_API_URL` points at a real backend, and it's a no-op in production builds.
+- **With the backend running** (see [ifwyd-api](https://github.com/EngrAhmadUmar/ifwyd-api)'s README — `python run.py`, defaults to `http://127.0.0.1:5000`): set `NEXT_PUBLIC_API_URL=http://127.0.0.1:5000` in `.env.local` and log in with the seeded admin (`admin@ifwyd.org` / `AdminDev123!`, unless overridden).
+- **Without a backend**: leave `NEXT_PUBLIC_API_URL` unset. Every `lib/api/*` module tries the real API first, then falls back to mock data in `lib/*-data.ts` (an "API error" note shows up next to the page title when this happens). `AuthProvider` also fakes a valid session for **any** email/password in this case, so you can click through the whole portal — that fallback is skipped once `NEXT_PUBLIC_API_URL` is set, and it's a no-op in production builds regardless.
 
 ## Routes
 
-| Path | Page |
-|------|------|
-| `/` | Dashboard |
-| `/news` | News posts |
-| `/projects` | Projects |
-| `/classrooms` | Classrooms |
-| `/career` | Career postings |
-| `/volunteer` | Volunteer applications |
-| `/register` | Registrations |
-| `/contact` | Contact messages |
-| `/donate` | Donate page settings |
-| `/content` | Site content (Home/About copy) |
-| `/settings` | Organization settings |
-| `/login` | Login |
+| Path | Page | In sidebar? |
+|------|------|-------------|
+| `/` | All Content (dashboard: merged News + Projects feed) | Yes |
+| `/posts/new` | New Post (create News or Project, with live preview) | Yes |
+| `/media` | Media library | Yes |
+| `/classrooms` | Classrooms | Yes |
+| `/career` | Career postings | Yes |
+| `/team` | Team members on the website's About page (Founders / Staff / Board) | Yes |
+| `/partners` | Partner logos on the homepage + About page | Yes |
+| `/volunteer` | Volunteer applications | Yes |
+| `/register` | Registrations | Yes |
+| `/contact` | Contact messages | Yes |
+| `/newsletter` | Newsletter subscribers from the website, with CSV export | Yes |
+| `/impact` | Impact Numbers: the figures on the homepage, Our Impact and About pages | Yes |
+| `/testimonials` | Stories: testimonials on Our Impact, one featured as the "Story of Change" | Yes |
+| `/documents` | Reports & Policies on the Resources page (PDFs from the Media Library, or links) | Yes |
+| `/donate` | Donate page settings | Yes |
+| `/settings` | Organization settings | Yes |
+| `/news` | Full News list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |
+| `/projects` | Full Projects list (publish/unpublish/delete) | No — reached via "All Content" edit / "New Post" |
+| `/content` | Site content: homepage hero intro, About page "Who we are", mission and vision statements | Yes |
+| `/login` | Login | — |
 
 ## Project structure
 
@@ -43,13 +51,16 @@ src/
     (dashboard)/           # Everything behind middleware auth, wrapped in DashboardShell
   components/
     auth/                  # SignInForm
-    layout/                # Sidebar, Header, DashboardShell
-    dashboard/              # StatCard, RecentSubmissions
+    layout/                # Sidebar, DashboardShell
+    dashboard/              # StatCard, the All Content feed (DashboardContent.tsx)
+    posts/                  # New Post form + live preview
+    icons/                  # Logo (next/image wrapper around public/Asset assets)
     content/                # Rich-text ContentEditor for site copy
     settings/               # Shared form field/toggle primitives
     ui/                     # ActionMenu, ConfirmModal, ProfileAvatar
   config/
     navigation.ts           # Sidebar nav items
+    assets.ts               # Static asset paths (public/Asset/*)
   lib/
     api/                    # One module per domain; each tries the backend, falls back to mock data
     *-data.ts                # Mock data + types per domain
@@ -60,8 +71,8 @@ src/
 
 ## Next steps
 
-- Point `NEXT_PUBLIC_API_URL` at a real backend and implement the `/api/admin/*` routes referenced in `lib/api/*` (mirrors the shape used by alpha-rides-admin-portal's `ADMIN_API.md`).
-- Add create/edit forms for News, Projects, Classrooms, and Career (currently list + status + delete only).
+- Add create/edit forms for Classrooms and Career (currently list + status + delete only — News/Projects already have the New Post flow).
+- Wire up `/content` (site copy editor) and `/news`, `/projects` somewhere reachable from the sidebar, or fold them into "All Content" properly.
 
 ## Assets
 
@@ -69,7 +80,8 @@ Static images live in **`public/Asset/`** and are referenced via `src/config/ass
 
 | Asset | File |
 |-------|------|
-| Logo | `logo.png` |
+| Icon mark | `logo.png` |
+| Sidebar lockup (icon + wordmark + tagline) | `logo1.png` |
 
 Usage:
 
@@ -77,5 +89,6 @@ Usage:
 import { assets, assetPath } from "@/config/assets";
 
 assets.logo
+assets.logoHorizontal
 assetPath("my-new-icon.png")
 ```

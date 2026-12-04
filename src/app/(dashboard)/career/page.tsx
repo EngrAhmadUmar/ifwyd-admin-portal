@@ -1,31 +1,44 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteJob, fetchJobs, updateJobStatus } from "@/lib/api/career";
 import { CAREER_PER_PAGE, type JobPosting, type JobStatus } from "@/lib/career-data";
 import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-type PendingAction = { type: "open" | "close" | "delete"; id: string };
+type PendingAction = { type: "open" | "close" | "delete"; id: string; title: string };
 
-const MODAL_CONFIG: Record<PendingAction["type"], { title: string; description: string; confirmLabel: string }> = {
-  open: {
-    title: "Reopen Posting",
-    description: "Reopen this job posting? It will accept applications again.",
-    confirmLabel: "Reopen",
-  },
-  close: {
-    title: "Close Posting",
-    description: "Close this job posting? It will stop accepting applications.",
-    confirmLabel: "Close",
-  },
-  delete: {
-    title: "Delete Posting",
-    description: "This will permanently remove this job posting. This cannot be undone.",
-    confirmLabel: "Delete",
-  },
-};
+function getModalConfig(action: PendingAction) {
+  switch (action.type) {
+    case "open":
+      return {
+        title: "Reopen Posting",
+        description: `Reopen "${action.title}"? It will accept applications again.`,
+        confirmLabel: "Reopen",
+        danger: false,
+      };
+    case "close":
+      return {
+        title: "Close Posting",
+        description: `Close "${action.title}"? It will stop accepting applications.`,
+        confirmLabel: "Close",
+        danger: false,
+      };
+    case "delete":
+      return {
+        title: "Delete this posting?",
+        description: `"${action.title}" will be removed from the website. This action can't be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      };
+  }
+}
 
 const STATUS_STYLES: Record<JobStatus, string> = {
   Open: "bg-[#E8F5E9] text-[#13BE00]",
@@ -40,15 +53,33 @@ function StatusBadge({ status }: { status: JobStatus }) {
   );
 }
 
-const COLUMNS = ["Title", "Department", "Location", "Type", "Status", "Action"] as const;
-const COL_GRID = "grid-cols-[1.8fr_1.1fr_1fr_1fr_1fr_68px]";
+const COLUMNS = ["Title", "Department", "Location", "Type", "Closes", "Status", "Action"] as const;
+const COL_GRID = "grid-cols-[1.8fr_1fr_1fr_0.9fr_1fr_1fr_68px]";
+
+/** "2026-12-31" → "31 Dec 2026", flagged once it has passed (the role is then hidden on the website). */
+function ClosingDate({ value }: { value?: string | null }) {
+  if (!value) return <span className="text-[13px] text-neutral-400">—</span>;
+  const date = new Date(`${value}T12:00:00`);
+  const label = Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const today = new Date();
+  const passed = value < `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return (
+    <span className={cn("text-[13px]", passed ? "text-amber-700" : "text-black")} title={passed ? "Deadline passed — hidden on the website" : undefined}>
+      {label}
+      {passed && <span className="block text-[11px]">passed · hidden</span>}
+    </span>
+  );
+}
 
 export default function CareerPage() {
+  const router = useRouter();
   const [items, setItems] = useState<JobPosting[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -74,7 +105,7 @@ export default function CareerPage() {
     const { type, id } = pendingAction;
     setActionError(null);
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteJob(id);
@@ -100,10 +131,10 @@ export default function CareerPage() {
     setPendingAction(null);
   }
 
-  const modal = pendingAction ? MODAL_CONFIG[pendingAction.type] : null;
+  const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Career</h1>
@@ -111,11 +142,16 @@ export default function CareerPage() {
             Manage open roles listed on the Career page.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Link
+            href="/career/new"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-ifwyd-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-ifwyd-brand-dark"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            New Job Posting
+          </Link>
+          <ApiStatusNote source={source} error={loadError} className="max-w-[220px] text-right text-[10px] font-light text-neutral-500" />
+        </div>
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -133,7 +169,7 @@ export default function CareerPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading job postings...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No job postings yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load job postings." : "No job postings yet."}</p>
           ) : (
             items.map((job) => (
               <div key={job.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>
@@ -141,17 +177,20 @@ export default function CareerPage() {
                 <span className="text-[13px] font-[400] text-black">{job.department}</span>
                 <span className="text-[13px] font-[400] text-black">{job.location}</span>
                 <span className="text-[13px] font-[400] text-black">{job.type}</span>
+                <ClosingDate value={job.closingDate} />
                 <div>
                   <StatusBadge status={job.status} />
                 </div>
                 <ActionMenu
                   ariaLabel="Job actions"
                   items={[
+                    { label: "Edit", onClick: () => router.push(`/career/${job.id}/edit`) },
                     {
                       label: job.status === "Open" ? "Close" : "Reopen",
-                      onClick: () => setPendingAction({ type: job.status === "Open" ? "close" : "open", id: job.id }),
+                      onClick: () =>
+                        setPendingAction({ type: job.status === "Open" ? "close" : "open", id: job.id, title: job.title }),
                     },
-                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: job.id }) },
+                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: job.id, title: job.title }) },
                   ]}
                 />
               </div>
@@ -193,6 +232,7 @@ export default function CareerPage() {
           description={modal.description}
           confirmLabel={modal.confirmLabel}
           cancelLabel="Cancel"
+          variant={modal.danger ? "danger" : "default"}
         />
       )}
     </div>

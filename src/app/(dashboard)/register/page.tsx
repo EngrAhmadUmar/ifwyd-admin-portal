@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiStatusNote } from "@/components/ui/ApiStatusNote";
+import type { DataSource } from "@/lib/api/fallback";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { deleteRegistration, fetchRegistrations, updateRegistrationStatus } from "@/lib/api/register";
@@ -8,25 +10,33 @@ import type { SubmissionStatus } from "@/lib/volunteer-data";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
 
-type PendingAction = { type: "contacted" | "archive" | "delete"; id: string };
+type PendingAction = { type: "contacted" | "archive" | "delete"; id: string; title: string };
 
-const MODAL_CONFIG: Record<PendingAction["type"], { title: string; description: string; confirmLabel: string }> = {
-  contacted: {
-    title: "Mark as Contacted",
-    description: "Mark this registration as contacted?",
-    confirmLabel: "Mark Contacted",
-  },
-  archive: {
-    title: "Archive Registration",
-    description: "Archive this registration? It will be moved out of the active list.",
-    confirmLabel: "Archive",
-  },
-  delete: {
-    title: "Delete Registration",
-    description: "This will permanently remove this registration. This cannot be undone.",
-    confirmLabel: "Delete",
-  },
-};
+function getModalConfig(action: PendingAction) {
+  switch (action.type) {
+    case "contacted":
+      return {
+        title: "Mark as Contacted",
+        description: `Mark "${action.title}"'s registration as contacted?`,
+        confirmLabel: "Mark Contacted",
+        danger: false,
+      };
+    case "archive":
+      return {
+        title: "Archive Registration",
+        description: `Archive "${action.title}"'s registration? It will be moved out of the active list.`,
+        confirmLabel: "Archive",
+        danger: false,
+      };
+    case "delete":
+      return {
+        title: "Delete this registration?",
+        description: `"${action.title}"'s registration will be permanently removed. This action can't be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      };
+  }
+}
 
 const STATUS_STYLES: Record<SubmissionStatus, string> = {
   New: "bg-[#E8F5E9] text-[#13BE00]",
@@ -50,7 +60,7 @@ export default function RegisterPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState<"api" | "mock" | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -77,7 +87,7 @@ export default function RegisterPage() {
     setActionError(null);
     const nextStatus: SubmissionStatus = type === "contacted" ? "Contacted" : "Archived";
 
-    if (source === "api") {
+    if (source !== "mock") {
       try {
         if (type === "delete") {
           await deleteRegistration(id);
@@ -102,10 +112,10 @@ export default function RegisterPage() {
     setPendingAction(null);
   }
 
-  const modal = pendingAction ? MODAL_CONFIG[pendingAction.type] : null;
+  const modal = pendingAction ? getModalConfig(pendingAction) : null;
 
   return (
-    <div className="flex mt-3 h-full min-h-0 flex-col">
+    <div className="flex mt-3 min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-[600] text-black">Registrations</h1>
@@ -113,11 +123,7 @@ export default function RegisterPage() {
             Review sign-ups submitted through the Register page.
           </p>
         </div>
-        {source === "mock" && loadError && (
-          <span className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500">
-            API error: {loadError}
-          </span>
-        )}
+        <ApiStatusNote source={source} error={loadError} className="max-w-[220px] shrink-0 text-right text-[10px] font-light text-neutral-500" />
       </div>
 
       {actionError && <p className="mt-2 text-[12px] font-medium text-red-600">{actionError}</p>}
@@ -135,7 +141,7 @@ export default function RegisterPage() {
           {loading ? (
             <p className="py-12 text-center text-[13px] text-neutral-400">Loading registrations...</p>
           ) : items.length === 0 ? (
-            <p className="py-12 text-center text-[13px] text-neutral-400">No registrations yet.</p>
+            <p className="py-12 text-center text-[13px] text-neutral-400">{source === "error" ? "Couldn't load registrations." : "No registrations yet."}</p>
           ) : (
             items.map((reg) => (
               <div key={reg.id} className={cn("grid items-center border-b border-neutral-100 px-6 py-3.5 last:border-0 hover:bg-neutral-50/60", COL_GRID)}>
@@ -152,9 +158,9 @@ export default function RegisterPage() {
                 <ActionMenu
                   ariaLabel="Registration actions"
                   items={[
-                    { label: "Mark Contacted", onClick: () => setPendingAction({ type: "contacted", id: reg.id }) },
-                    { label: "Archive", onClick: () => setPendingAction({ type: "archive", id: reg.id }) },
-                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: reg.id }) },
+                    { label: "Mark Contacted", onClick: () => setPendingAction({ type: "contacted", id: reg.id, title: reg.name }) },
+                    { label: "Archive", onClick: () => setPendingAction({ type: "archive", id: reg.id, title: reg.name }) },
+                    { label: "Delete", onClick: () => setPendingAction({ type: "delete", id: reg.id, title: reg.name }) },
                   ]}
                 />
               </div>
@@ -196,6 +202,7 @@ export default function RegisterPage() {
           description={modal.description}
           confirmLabel={modal.confirmLabel}
           cancelLabel="Cancel"
+          variant={modal.danger ? "danger" : "default"}
         />
       )}
     </div>

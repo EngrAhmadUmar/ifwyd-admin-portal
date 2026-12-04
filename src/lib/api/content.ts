@@ -1,19 +1,25 @@
 import { getDefaultContentSections, type ContentSection } from "@/lib/content-data";
 import { apiClient } from "./client";
+import { canUseMock, errorMessage, type DataSource } from "./fallback";
 
 export type ContentSectionsResult = {
   sections: ContentSection[];
-  source: "api" | "mock";
+  source: DataSource;
   error?: string;
 };
 
+/**
+ * On "error" the returned sections are placeholders, not the saved copy —
+ * the page must not let them be saved back over the real values.
+ */
 export async function fetchContentSections(): Promise<ContentSectionsResult> {
   try {
     const data = await apiClient<{ items: ContentSection[] }>("/api/admin/content");
     return { sections: data.items, source: "api" };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Content API request failed";
-    if (process.env.NODE_ENV === "development") console.error("[content] Using demo data:", message);
+    const message = errorMessage(error, "Content API request failed");
+    if (!canUseMock(error)) return { sections: getDefaultContentSections(), source: "error", error: message };
+    console.warn("[content] Using demo data:", message);
     return { sections: getDefaultContentSections(), source: "mock", error: message };
   }
 }
